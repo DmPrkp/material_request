@@ -5,6 +5,26 @@
  * с тем, что посчитает калькулятор.
  */
 export const systemArticles: Record<string, { ru: string; en: string }> = {
+  wallpaper: {
+    ru: `## Что такое поклейка обоев
+Поклейка обоев — это отделка внутренних стен рулонными обоями после подготовки основания. Для расчёта обои считаются по площади оклеивания, грунтовка — по площади стены, сухая обойная смесь — по расходу на м².
+
+Калькулятор считает обои, грунтовку, обойный клей и основные ручные инструменты. Проёмы и сложную геометрию стен нужно вычесть из площади вручную.
+
+## Как считается расход
+Обои нормируются 1,05 м² на 1 м² оклеиваемой поверхности: запас покрывает подрезку и стыковку полотен. Грунтовка принимается как 0,10 л на м², обойный клей — 0,007 кг сухой смеси на м² для лёгких и флизелиновых обоев.
+
+При тяжёлых виниловых или текстильных обоях норма клея может быть выше. Эту зависимость калькулятор не определяет автоматически — выбирайте обойный клей по типу полотна и следуйте инструкции производителя.`,
+    en: `## What is wallpapering
+Wallpapering is the finishing of interior walls with wallpaper rolls after surface preparation. The calculator counts wallpaper by wall area, primer by wall area and dry wallpaper adhesive by rate per m².
+
+It works out wallpaper, primer, adhesive and the main hand tools. Subtract openings and complicated wall geometry manually.
+
+## How consumption is calculated
+Wallpaper is rated at 1.05 m² per 1 m² of surface to cover trimming and pattern matching. Primer is taken as 0.10 l/m² and wallpaper adhesive as 0.007 kg of dry mix/m² for light and non-woven wallpapers.
+
+Heavy vinyl or textile wallpapers may need more adhesive. That dependency is not calculated automatically — select the adhesive for the wallpaper type and follow the manufacturer's instructions.`,
+  },
   EIFS: {
     ru: `## Что такое мокрый фасад (СФТК)
 Мокрый фасад — это система фасадная теплоизоляционная композиционная с тонким штукатурным слоем, сокращённо СФТК. Утеплитель приклеивают к стене и дополнительно крепят тарельчатыми дюбелями, поверх него делают армирующий слой из клеевой смеси со стеклосеткой, затем наносят декоративную штукатурку и окрашивают. «Мокрым» фасад называют потому, что все слои делаются растворами из сухих смесей.

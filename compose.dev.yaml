@@ -99,8 +99,6 @@ services:
       LOG_DIR: /var/log/matli
       JWT_SECRET: ${JWT_SECRET:?нет в .env}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-}
-      # Только проверка подписи Telegram Login Widget (ключ — sha256 от токена бота).
-      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       DEFAULT_ADMIN_LOGIN: ${DEFAULT_ADMIN_LOGIN:-}
       DEFAULT_ADMIN_PASSWORD: ${DEFAULT_ADMIN_PASSWORD:-}
       DEFAULT_ADMIN_FIRST_NAME: ${DEFAULT_ADMIN_FIRST_NAME:-}
@@ -319,8 +317,8 @@ services:
           path: ./ai-server/docker
 
   telegram-server:
-    # Telegram-бот. Своей базы нет, входящие — long polling (webhook включается только заданным
-    # TELEGRAM_WEBHOOK_URL). Без TELEGRAM_BOT_TOKEN бот молчит, а отправка отвечает 503.
+    # Telegram-бот. Своей базы нет, long polling отключён. Входящие принимаются через webhook,
+    # который включается заданным TELEGRAM_WEBHOOK_URL. Без TELEGRAM_BOT_TOKEN отправка отвечает 503.
     build:
       context: ./telegram-server
       dockerfile: ./docker/Dockerfile.dev

@@ -33,8 +33,8 @@ export const users = pgTable('users', {
   /** Пока null — адрес не подтверждён, и восстановление по нему не работает. */
   emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
   /**
-   * Telegram-id (Login Widget). Уникален: один Telegram — один аккаунт. bigint в режиме number:
-   * id пользователей Telegram укладываются в 2^52, а в JS нам нужно число, не строка.
+   * Telegram-id ранее связанного аккаунта. Вход через Telegram отключён, поле сохранено
+   * для совместимости существующей базы. bigint в режиме number: id укладываются в 2^52.
    */
   telegramId: bigint('telegram_id', { mode: 'number' }).unique(),
   role: role('role').notNull().default('USER'),

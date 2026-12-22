@@ -45,4 +45,11 @@ export {
   aeratedUnits,
   aeratedWorkStages,
 } from './aerated-concrete';
+export {
+  wallpaperMaterialTypes,
+  wallpaperMaterialVariants,
+  wallpaperMaterials,
+  wallpaperSystems,
+  wallpaperWorkStages,
+} from './wallpaper';
 export * from './system-articles';

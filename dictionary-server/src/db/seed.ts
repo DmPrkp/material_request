@@ -131,6 +131,17 @@ const metalTileMaterialLinks = data.metalTileMaterialVariants.flatMap((v) =>
   v.paramValueIds.map((paramValueId) => ({ variantId: v.id, paramValueId })),
 );
 
+// Поклейка обоев — отдельным шагом (см. wallpaper.ts).
+const wallpaperMaterialVariantRows = data.wallpaperMaterialVariants.map((v) => ({
+  id: v.id,
+  materialId: v.materialId,
+  code: buildVariantCode(v.materialId, v.paramValueIds),
+}));
+
+const wallpaperMaterialLinks = data.wallpaperMaterialVariants.flatMap((v) =>
+  v.paramValueIds.map((paramValueId) => ({ variantId: v.id, paramValueId })),
+);
+
 /** Вставка с подсчётом затронутых строк. */
 async function insert(query: PromiseLike<{ rowCount: number | null }>): Promise<number> {
   const result = await query;
@@ -254,6 +265,41 @@ const STEPS: Step[] = [
     },
   },
   {
+    // Поклейка обоев одним шагом: новая технология и нормы доедут до залитой базы.
+    name: 'wallpaper',
+    run: async (tx) => {
+      let rows = 0;
+      rows += await insert(tx.insert(schema.materialTypes).values(data.wallpaperMaterialTypes));
+      rows += await insert(tx.insert(schema.materials).values(data.wallpaperMaterials));
+      rows += await insert(tx.insert(schema.systems).values(data.wallpaperSystems));
+      rows += await insert(tx.insert(schema.workStages).values(data.wallpaperWorkStages));
+      rows += await insert(tx.insert(schema.materialVariants).values(wallpaperMaterialVariantRows));
+      if (wallpaperMaterialLinks.length > 0) {
+        rows += await insert(tx.insert(schema.materialVariantParams).values(wallpaperMaterialLinks));
+      }
+      return rows;
+    },
+  },
+  {
+    // Общий шаг system-articles на существующих базах уже применён, поэтому тексту нужен свой шаг.
+    name: 'wallpaper-article',
+    run: (tx) => {
+      const { ru, en } = data.systemArticles.wallpaper;
+      return insert(
+        tx
+          .update(schema.systems)
+          .set({ articleRu: ru, articleEn: en })
+          .where(
+            and(
+              eq(schema.systems.title, 'wallpaper'),
+              isNull(schema.systems.articleRu),
+              isNull(schema.systems.articleEn),
+            ),
+          ),
+      );
+    },
+  },
+  {
     /*
      * Кровли завели кодами SHINGLES и METAL_TILE, а код технологии пишется строчными
      * (frame_scaffold, flat); заглавные — только у сокращений вроде EIFS и GKL_C112.
@@ -316,6 +362,7 @@ async function main(): Promise<void> {
       ...shinglesMaterialVariantRows,
       ...metalTileMaterialVariantRows,
       ...aeratedMaterialVariantRows,
+      ...wallpaperMaterialVariantRows,
     ].map((v) => v.code),
   );
 
