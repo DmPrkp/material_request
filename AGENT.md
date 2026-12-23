@@ -224,6 +224,13 @@ Cypress в production отключено через `CYPRESS_INSTALL_BINARY=0` (
 **user-server** — глобальный `AuthGuard`, открытое — `@Public()`; роль из базы, не из токена;
 наружу только `toPublicUser()`. `JWT_EXPIRES_IN` (3d), клиент раз в сутки делает `refresh`.
 
+- **Яндекс ID** включается парой `YANDEX_CLIENT_ID`/`YANDEX_CLIENT_SECRET`; без неё клиент
+  прячет кнопку. `POST /auth/yandex/start` выдаёт ссылку с подписанным `state` на 10 минут,
+  `POST /auth/yandex` принимает код и state, обменивает код на backend и возвращает обычный JWT.
+  Callback — `YANDEX_REDIRECT_URI` или `APP_URL/ru/auth`; клиент сверяет state с sessionStorage.
+  `users.yandex_id` уникален. При первом входе подтверждённый `default_email` привязывает
+  существующий аккаунт с той же подтверждённой почтой, иначе создаётся новый со случайным
+  паролем и уже подтверждённым адресом. Секрет Яндекса получает только user-server.
 - **Почта необязательна и на вход не влияет.** Подтверждается **адрес** (при вводе и при смене),
   а не регистрация: `POST /auth/email/verify-request|verify`, `POST /auth/password/forgot|reset`,
   свой профиль — `PATCH /users/me`. Уникальность почты — **частичный индекс только по

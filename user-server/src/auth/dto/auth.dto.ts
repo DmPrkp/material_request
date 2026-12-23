@@ -55,6 +55,11 @@ export const forgotPasswordSchema = z.strictObject({ email, locale });
 
 export const resetPasswordSchema = z.strictObject({ token, newPassword });
 
+export const yandexLoginSchema = z.strictObject({
+  code: z.string().trim().min(1).max(2048),
+  state: z.string().trim().min(1).max(1024),
+});
+
 export class RegisterDto extends createZodDto(registerSchema) {}
 export class LoginDto extends createZodDto(loginSchema) {}
 export class ChangePasswordDto extends createZodDto(changePasswordSchema) {}
@@ -62,3 +67,4 @@ export class VerifyRequestDto extends createZodDto(verifyRequestSchema) {}
 export class VerifyEmailDto extends createZodDto(verifyEmailSchema) {}
 export class ForgotPasswordDto extends createZodDto(forgotPasswordSchema) {}
 export class ResetPasswordDto extends createZodDto(resetPasswordSchema) {}
+export class YandexLoginDto extends createZodDto(yandexLoginSchema) {}

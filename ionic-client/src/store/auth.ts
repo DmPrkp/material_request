@@ -334,6 +334,26 @@ export const useAuthStore = defineStore("auth", {
         }
       }
     },
+    async loginYandex(code: string, state: string) {
+      this.status = "loading";
+      this.clearError();
+      try {
+        const response = await AuthModel.loginYandex(code, state);
+        this.applyAuthResponse(response);
+        await this.fetchProfile();
+      } catch (error) {
+        this.status = "error";
+        this.error =
+          error instanceof Error
+            ? error.message
+            : "Не удалось войти через Яндекс. Попробуйте снова.";
+        throw error;
+      } finally {
+        if (this.status !== "error") {
+          this.status = "idle";
+        }
+      }
+    },
     async register(payload: RegisterPayload) {
       this.status = "loading";
       this.clearError();

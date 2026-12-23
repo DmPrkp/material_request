@@ -13,6 +13,7 @@ export function toPublicUser(user: User): PublicUser {
     email: user.email,
     emailVerifiedAt: user.emailVerifiedAt,
     telegramId: user.telegramId,
+    yandexId: user.yandexId,
     role: user.role,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,

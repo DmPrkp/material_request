@@ -91,6 +91,9 @@ services:
       DEFAULT_ADMIN_FIRST_NAME: ${DEFAULT_ADMIN_FIRST_NAME:-}
       # Из него собираются ссылки в письмах; должен совпадать с APP_URL у mail-server.
       APP_URL: ${APP_URL:-https://zayavka.app}
+      YANDEX_CLIENT_ID: ${YANDEX_CLIENT_ID:-}
+      YANDEX_CLIENT_SECRET: ${YANDEX_CLIENT_SECRET:-}
+      YANDEX_REDIRECT_URI: ${YANDEX_REDIRECT_URI:-}
     # Лог ошибок сервиса — в общий logs/ на хосте (src/common/error-log.ts).
     volumes:
       - ./logs:/var/log/matli

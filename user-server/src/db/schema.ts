@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { bigint, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 /**
  * USER — всем при регистрации, ADMIN — только заведённому при старте (default-admin.service.ts)
@@ -18,43 +28,49 @@ export type Role = (typeof ROLES)[number];
  * без lower(). Ограничение длины — у регистрации; колонка шире, чтобы логин админа из
  * DEFAULT_ADMIN_LOGIN не упирался в правила формата.
  */
-export const users = pgTable('users', {
-  id: integer('id').primaryKey().generatedByDefaultAsIdentity(),
-  login: varchar('login', { length: 64 }).notNull().unique(),
-  /** bcrypt-хеш, не пароль. Наружу — никогда: только через toPublicUser(). */
-  password: text('password').notNull(),
-  firstName: varchar('first_name', { length: 100 }).notNull(),
-  lastName: varchar('last_name', { length: 100 }),
-  /**
-   * Необязательна: входят по логину, почта нужна только чтобы восстановить пароль.
-   * Хранится в нижнем регистре (auth.dto.ts), 320 — предел адреса по RFC.
-   */
-  email: varchar('email', { length: 320 }),
-  /** Пока null — адрес не подтверждён, и восстановление по нему не работает. */
-  emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
-  /**
-   * Telegram-id ранее связанного аккаунта. Вход через Telegram отключён, поле сохранено
-   * для совместимости существующей базы. bigint в режиме number: id укладываются в 2^52.
-   */
-  telegramId: bigint('telegram_id', { mode: 'number' }).unique(),
-  role: role('role').notNull().default('USER'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true })
-    .notNull()
-    .defaultNow()
-    .$onUpdate(() => new Date()),
-}, (table) => [
-  /**
-   * Уникальность только среди подтверждённых. Полная дала бы захват адреса: чужой
-   * неподтверждённый аккаунт занял бы почту навсегда, и настоящий владелец не смог бы
-   * её указать. Отсутствие уникальности дало бы неоднозначный сброс — два аккаунта на
-   * один адрес. Частичный индекс закрывает и то, и другое: кто подтвердил первым, того
-   * и адрес, а второму на подтверждении прилетит 409 (PgConstraintFilter).
-   */
-  uniqueIndex('users_email_verified_key')
-    .on(table.email)
-    .where(sql`${table.emailVerifiedAt} is not null`),
-]);
+export const users = pgTable(
+  'users',
+  {
+    id: integer('id').primaryKey().generatedByDefaultAsIdentity(),
+    login: varchar('login', { length: 64 }).notNull().unique(),
+    /** bcrypt-хеш, не пароль. Наружу — никогда: только через toPublicUser(). */
+    password: text('password').notNull(),
+    firstName: varchar('first_name', { length: 100 }).notNull(),
+    lastName: varchar('last_name', { length: 100 }),
+    /**
+     * Необязательна: входят по логину, почта нужна только чтобы восстановить пароль.
+     * Хранится в нижнем регистре (auth.dto.ts), 320 — предел адреса по RFC.
+     */
+    email: varchar('email', { length: 320 }),
+    /** Пока null — адрес не подтверждён, и восстановление по нему не работает. */
+    emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+    /**
+     * Telegram-id ранее связанного аккаунта. Вход через Telegram отключён, поле сохранено
+     * для совместимости существующей базы. bigint в режиме number: id укладываются в 2^52.
+     */
+    telegramId: bigint('telegram_id', { mode: 'number' }).unique(),
+    /** Внешний идентификатор нужен, чтобы каждый вход через Яндекс попадал в тот же аккаунт. */
+    yandexId: varchar('yandex_id', { length: 64 }).unique(),
+    role: role('role').notNull().default('USER'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    /**
+     * Уникальность только среди подтверждённых. Полная дала бы захват адреса: чужой
+     * неподтверждённый аккаунт занял бы почту навсегда, и настоящий владелец не смог бы
+     * её указать. Отсутствие уникальности дало бы неоднозначный сброс — два аккаунта на
+     * один адрес. Частичный индекс закрывает и то, и другое: кто подтвердил первым, того
+     * и адрес, а второму на подтверждении прилетит 409 (PgConstraintFilter).
+     */
+    uniqueIndex('users_email_verified_key')
+      .on(table.email)
+      .where(sql`${table.emailVerifiedAt} is not null`),
+  ],
+);
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;

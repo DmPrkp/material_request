@@ -83,6 +83,11 @@
     transform: skewX(-15deg);
   }
 
+  /* Наклоняем только надпись: унаследованный skew у значков компенсируем обратным. */
+  .label :where(ion-icon, img, svg, .yandex-mark) {
+    transform: skewX(15deg);
+  }
+
   /* Ссылка — не кнопка: сама она строчная, подчёркнута и прижата к левому краю. */
   a.cut-corner {
     display: inline-block;

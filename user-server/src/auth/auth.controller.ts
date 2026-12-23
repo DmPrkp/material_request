@@ -10,11 +10,16 @@ import {
   ResetPasswordDto,
   VerifyEmailDto,
   VerifyRequestDto,
+  YandexLoginDto,
 } from './dto/auth.dto';
+import { YandexAuthService } from './yandex-auth.service';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly yandexAuth: YandexAuthService,
+  ) {}
 
   @Public()
   @Post('register')
@@ -27,6 +32,26 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
+  }
+
+  @Public()
+  @Get('yandex')
+  yandexConfig() {
+    return { enabled: this.yandexAuth.enabled };
+  }
+
+  @Public()
+  @Post('yandex/start')
+  startYandex() {
+    return this.yandexAuth.start();
+  }
+
+  @Public()
+  @Post('yandex')
+  @HttpCode(HttpStatus.OK)
+  async loginYandex(@Body() dto: YandexLoginDto) {
+    const user = await this.yandexAuth.authenticate(dto);
+    return this.authService.buildAuthResponse(user);
   }
 
   @Get('me')

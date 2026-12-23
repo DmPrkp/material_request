@@ -26,6 +26,7 @@ describe('AuthService', () => {
       email: null,
       emailVerifiedAt: null,
       telegramId: null,
+      yandexId: null,
       role: 'USER',
       createdAt: new Date(),
       updatedAt: new Date(),

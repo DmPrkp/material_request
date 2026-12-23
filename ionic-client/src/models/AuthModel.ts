@@ -106,6 +106,26 @@ export default class AuthModel extends BaseModel {
     return this.postWithFallback(registerPaths, { ...payload });
   }
 
+  static yandexConfig() {
+    return this.get<{ enabled: boolean }>("/auth/yandex");
+  }
+
+  static startYandex() {
+    return this.post<{ authorizationUrl: string }>({
+      params: "/auth/yandex/start",
+      body: {},
+      opts: authRequestOpts,
+    });
+  }
+
+  static loginYandex(code: string, state: string) {
+    return this.post<AuthResponse>({
+      params: "/auth/yandex",
+      body: { code, state },
+      opts: authRequestOpts,
+    });
+  }
+
   /** Свежий токен взамен живого; Authorization с текущим кладёт BaseModel.setAuthToken. */
   static refresh() {
     return this.postWithFallback(refreshPaths, {});

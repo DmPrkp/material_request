@@ -18,6 +18,7 @@ const ivan: User = {
   email: 'ivan@example.com',
   emailVerifiedAt: null,
   telegramId: null,
+  yandexId: null,
   role: 'USER',
   createdAt: new Date(),
   updatedAt: new Date(),
@@ -37,10 +38,7 @@ const tokenRow = (patch: Partial<UserToken> = {}): UserToken => ({
 
 describe('подтверждение адреса и восстановление пароля', () => {
   let users: Mocked<
-    Pick<
-      UsersService,
-      'create' | 'findById' | 'findByVerifiedEmail' | 'updatePassword' | 'markEmailVerified'
-    >
+    Pick<UsersService, 'create' | 'findById' | 'findByVerifiedEmail' | 'updatePassword' | 'markEmailVerified'>
   >;
   let tokens: Mocked<Pick<TokensService, 'issue' | 'consume'>>;
   let mail: Mocked<Pick<MailClient, 'send'>>;
@@ -185,9 +183,9 @@ describe('подтверждение адреса и восстановлени�
     it('битая ссылка — 400, пароль не трогаем', async () => {
       tokens.consume.mockResolvedValue(undefined);
 
-      await expect(
-        service.resetPassword({ token: 'мусор', newPassword: 'новый-пароль' }),
-      ).rejects.toThrow(BadRequestException);
+      await expect(service.resetPassword({ token: 'мусор', newPassword: 'новый-пароль' })).rejects.toThrow(
+        BadRequestException,
+      );
       expect(users.updatePassword).not.toHaveBeenCalled();
     });
   });

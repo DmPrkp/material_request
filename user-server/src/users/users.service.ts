@@ -35,6 +35,16 @@ export class UsersService {
     return user ?? null;
   }
 
+  async findByYandexId(yandexId: string): Promise<User | null> {
+    const [user] = await this.db.select().from(users).where(eq(users.yandexId, yandexId));
+    return user ?? null;
+  }
+
+  async linkYandex(id: number, yandexId: string): Promise<User> {
+    const [user] = await this.db.update(users).set({ yandexId }).where(eq(users.id, id)).returning();
+    return user;
+  }
+
   /**
    * Только подтверждённый адрес: по неподтверждённому восстановление не работает,
    * иначе опечатка в чужой почте отдавала бы аккаунт её владельцу. Частичный уникальный

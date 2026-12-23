@@ -85,12 +85,7 @@
       <p class="error-text">{{ errorMessage }}</p>
     </ion-text>
 
-    <CutCornerBtn
-      expand="block"
-      type="submit"
-      :disabled="isSubmitting"
-      fullWidth
-    >
+    <CutCornerBtn expand="block" type="submit" :disabled="isBusy" fullWidth>
       <ion-spinner v-if="isSubmitting" name="dots" />
       <span v-else>
         {{
@@ -107,6 +102,19 @@
       </button>
     </p>
   </form>
+
+  <div v-if="yandexEnabled" class="oauth-block">
+    <div class="oauth-divider">
+      <span>{{ $t("pages.auth.oauth_divider") }}</span>
+    </div>
+    <CutCornerBtn fullWidth :disabled="isBusy" @click="handleYandexLogin">
+      <ion-spinner v-if="isYandexSubmitting" name="dots" />
+      <span v-else class="yandex-action">
+        <span class="yandex-mark" aria-hidden="true">Я</span>
+        {{ $t("pages.auth.yandex_action") }}
+      </span>
+    </CutCornerBtn>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -118,10 +126,12 @@
    * Режим отдан наружу через v-model: заголовок («Вход»/«Регистрация») рисует тот,
    * кто форму показывает, а у страницы он ещё и приходит из query.
    */
-  import { computed, ref } from "vue";
+  import { computed, onMounted, ref } from "vue";
   import { useRoute } from "vue-router";
   import { useI18n } from "vue-i18n";
+  import AuthModel from "@/models/AuthModel";
   import { useAuthStore } from "@/store/auth";
+  import { rememberYandexLogin } from "@/store/yandexOAuth";
   import CutCornerBtn from "@/components/ui/CutCornerBtn.vue";
 
   const mode = defineModel<"login" | "register">("mode", { default: "login" });
@@ -145,7 +155,36 @@
   const password = ref<string>("");
   const confirmPassword = ref<string>("");
   const isSubmitting = computed(() => authStore.status === "loading");
+  const yandexEnabled = ref(false);
+  const isYandexSubmitting = ref(false);
+  const isBusy = computed(() => isSubmitting.value || isYandexSubmitting.value);
   const errorMessage = computed(() => authStore.error);
+
+  onMounted(async () => {
+    const config = await AuthModel.yandexConfig();
+    yandexEnabled.value = config?.enabled ?? false;
+  });
+
+  async function handleYandexLogin() {
+    authStore.clearError();
+    isYandexSubmitting.value = true;
+    try {
+      const { authorizationUrl } = await AuthModel.startYandex();
+      const currentLocale = locale.value === "en" ? "en" : "ru";
+      const returnTo =
+        route.name === "auth"
+          ? typeof route.query.redirect === "string"
+            ? route.query.redirect
+            : `/${currentLocale}/zayavka`
+          : route.fullPath;
+      rememberYandexLogin(authorizationUrl, returnTo, currentLocale);
+      window.location.assign(authorizationUrl);
+    } catch {
+      authStore.error = t("pages.auth.yandex_error");
+    } finally {
+      isYandexSubmitting.value = false;
+    }
+  }
 
   function handleModeChange(event: CustomEvent) {
     const value = event.detail.value;
@@ -207,6 +246,46 @@
   .forgot-line {
     margin: 12px 0 0;
     text-align: center;
+  }
+
+  .oauth-block {
+    margin-top: 18px;
+  }
+
+  .oauth-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    color: var(--ion-color-medium);
+    font-size: 0.85rem;
+  }
+
+  .oauth-divider::before,
+  .oauth-divider::after {
+    content: "";
+    height: 1px;
+    flex: 1;
+    background: var(--ion-color-step-150, var(--ion-color-light-shade));
+  }
+
+  .yandex-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .yandex-mark {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #fc3f1d;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1;
   }
 
   .link-btn {
