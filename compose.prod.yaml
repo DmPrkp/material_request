@@ -202,22 +202,22 @@ services:
       db:
         condition: service_healthy
 
-  telegram-server:
-    restart: unless-stopped
-    # Без базы. Порт не опубликован. Long polling отключён; webhook (открыт в nginx) включается
-    # только заданным TELEGRAM_WEBHOOK_URL. Исходящий доступ к api.telegram.org нужен для webhook и отправки.
-    build:
-      context: ./telegram-server
-      dockerfile: ./docker/Dockerfile.prod
-    expose:
-      - 4900
-    environment:
-      LOG_DIR: /var/log/matli
-      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
-      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
-      TELEGRAM_WEBHOOK_URL: ${TELEGRAM_WEBHOOK_URL:-}
-    volumes:
-      - ./logs:/var/log/matli
+  # telegram-server:
+  #   restart: unless-stopped
+  #   # Без базы. Порт не опубликован. Long polling отключён; webhook (открыт в nginx) включается
+  #   # только заданным TELEGRAM_WEBHOOK_URL. Исходящий доступ к api.telegram.org нужен для webhook и отправки.
+  #   build:
+  #     context: ./telegram-server
+  #     dockerfile: ./docker/Dockerfile.prod
+  #   expose:
+  #     - 4900
+  #   environment:
+  #     LOG_DIR: /var/log/matli
+  #     TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+  #     TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+  #     TELEGRAM_WEBHOOK_URL: ${TELEGRAM_WEBHOOK_URL:-}
+  #   volumes:
+  #     - ./logs:/var/log/matli
 
   ionic-client:
     restart: unless-stopped
@@ -292,7 +292,7 @@ services:
       - "443:443"
     depends_on:
       - ai-server
-      - telegram-server
+      # - telegram-server
       - ionic-client
       - calc-server
       - order-server

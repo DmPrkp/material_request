@@ -326,37 +326,37 @@ services:
       db:
         condition: service_healthy
 
-  telegram-server:
-    # Telegram-бот. Своей базы нет, long polling отключён. Входящие принимаются через webhook,
-    # который включается заданным TELEGRAM_WEBHOOK_URL. Без TELEGRAM_BOT_TOKEN отправка отвечает 503.
-    build:
-      context: ./telegram-server
-      dockerfile: ./docker/Dockerfile.dev
-    ports:
-      - 4900:4900
-    environment:
-      LOG_DIR: /var/log/matli
-      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
-      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
-      TELEGRAM_WEBHOOK_URL: ${TELEGRAM_WEBHOOK_URL:-}
-    volumes:
-      - ./logs:/var/log/matli
-    develop:
-      watch:
-        - action: sync
-          path: ./telegram-server/src
-          target: /usr/telegram-server/src
-          ignore:
-            - node_modules/
-            - dist/
-        - action: rebuild
-          path: ./telegram-server/package.json
-        - action: rebuild
-          path: ./telegram-server/tsconfig.json
-        - action: rebuild
-          path: ./telegram-server/nest-cli.json
-        - action: rebuild
-          path: ./telegram-server/docker
+  # telegram-server:
+  #   # Telegram-бот. Своей базы нет, long polling отключён. Входящие принимаются через webhook,
+  #   # который включается заданным TELEGRAM_WEBHOOK_URL. Без TELEGRAM_BOT_TOKEN отправка отвечает 503.
+  #   build:
+  #     context: ./telegram-server
+  #     dockerfile: ./docker/Dockerfile.dev
+  #   ports:
+  #     - 4900:4900
+  #   environment:
+  #     LOG_DIR: /var/log/matli
+  #     TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+  #     TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+  #     TELEGRAM_WEBHOOK_URL: ${TELEGRAM_WEBHOOK_URL:-}
+  #   volumes:
+  #     - ./logs:/var/log/matli
+  #   develop:
+  #     watch:
+  #       - action: sync
+  #         path: ./telegram-server/src
+  #         target: /usr/telegram-server/src
+  #         ignore:
+  #           - node_modules/
+  #           - dist/
+  #       - action: rebuild
+  #         path: ./telegram-server/package.json
+  #       - action: rebuild
+  #         path: ./telegram-server/tsconfig.json
+  #       - action: rebuild
+  #         path: ./telegram-server/nest-cli.json
+  #       - action: rebuild
+  #         path: ./telegram-server/docker
 
   mailpit:
     # Поддельный SMTP только для разработки: принимает письма и никуда их не отправляет,
@@ -485,7 +485,7 @@ services:
       - warehouse-server
       - company-server
       - ai-server
-      - telegram-server
+      # - telegram-server
       - db
 
   db:
