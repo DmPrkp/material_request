@@ -9,5 +9,5 @@ COPY ./ ./
 
 EXPOSE 4800
 
-# Ни базы, ни миграций: диалог хранит клиент.
-CMD ["npm", "run", "start:dev"]
+# Мигратор сам создаёт базу ai, если её ещё нет.
+CMD ["sh", "-c", "npm run db:migrate && npm run start:dev"]

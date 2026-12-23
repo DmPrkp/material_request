@@ -1,5 +1,5 @@
 #!/bin/bash
-# Read-only роль для admin-server: он читает все шесть баз напрямую, а пишет только через
+# Read-only роль для admin-server: он читает все семь баз напрямую, а пишет только через
 # API сервисов. SELECT и ничего больше — кнопка в админке не сможет испортить данные мимо
 # правил сервисов, даже если её там кто-то заведёт.
 #
@@ -29,7 +29,7 @@ psql_in "${POSTGRES_DB:-calc}" <<-'SQL'
   SELECT format('ALTER ROLE %I WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD %L', :'role', :'password')\gexec
 SQL
 
-for db in calc order user dictionary warehouse company; do
+for db in calc order user dictionary warehouse company ai; do
   echo "  права на $db"
   # Схемы, кроме public, есть не везде (drizzle — журнал миграций), поэтому циклом по
   # тому, что уже есть. Таблицы, которые миграции заведут потом, догонят DEFAULT PRIVILEGES:

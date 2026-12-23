@@ -23,7 +23,7 @@ export type Tool<S extends z.ZodType = z.ZodType> = {
   run: (client: ServiceClient, user: AuthUser, args: z.infer<S>) => Promise<ServiceResult>;
 };
 
-function tool<S extends z.ZodType>(definition: Tool<S>): Tool {
+export function tool<S extends z.ZodType>(definition: Tool<S>): Tool {
   return definition;
 }
 
@@ -58,6 +58,23 @@ export const TOOLS: Tool[] = [
     schema: z.object({}),
     summary: () => 'Список складов',
     run: (c, u) => c.request(u, 'warehouse', 'GET', '/warehouses'),
+  }),
+  tool({
+    name: 'create_warehouse',
+    description:
+      'Создать склад. Без companyId — личный склад пользователя; для склада компании передать её companyId (нужна роль own/manage).',
+    write: true,
+    schema: z.strictObject({
+      name: z.string().trim().min(1).max(100).describe('Название склада'),
+      address: z.string().trim().max(300).nullable().optional().describe('Адрес склада'),
+      description: z.string().trim().max(500).nullable().optional().describe('Описание склада'),
+      companyId: id
+        .nullable()
+        .optional()
+        .describe('ID компании из list_companies; не передавать для личного склада'),
+    }),
+    summary: (a) => `Создать склад «${a.name}»`,
+    run: (c, u, a) => c.request(u, 'warehouse', 'POST', '/warehouses', a),
   }),
   tool({
     name: 'list_warehouse_items',
@@ -215,8 +232,8 @@ async function findInStock(c: ServiceClient, u: AuthUser, q: string): Promise<Se
 export const TOOLS_BY_NAME = new Map(TOOLS.map((t) => [t.name, t]));
 
 /** Формат function calling OpenAI-совместимого API. */
-export function toolDefinitions() {
-  return TOOLS.map((t) => ({
+export function toolDefinitions(extra: Tool[] = []) {
+  return [...TOOLS, ...extra].map((t) => ({
     type: 'function' as const,
     function: {
       name: t.name,

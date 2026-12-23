@@ -150,7 +150,7 @@ const routes: Array<RouteRecordRaw> = [
         meta: { requiresAuth: false },
       },
       {
-        // Главная: что это и сценарии со скриншотами. Калькулятор — свой раздел.
+        // Главная: ИИ-помощник, его возможности и сценарии приложения со скриншотами.
         path: "main",
         name: "main",
         component: () => import("@/pages/MainPage.vue"),

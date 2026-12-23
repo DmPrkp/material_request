@@ -1,199 +1,229 @@
 <template>
   <ion-page>
-    <ion-content
-      ref="content"
-      :style="{ '--padding-bottom': `${composerHeight}px` }"
-    >
-      <div class="ion-padding">
-        <ion-item-divider>
-          <ion-title>
-            <h1>{{ $t("pages.assistant.title") }}</h1>
-          </ion-title>
-          <ion-button
-            v-if="store.history.length"
-            slot="end"
-            fill="clear"
-            size="small"
-            :disabled="store.loading"
-            @click="store.reset()"
-          >
-            {{ $t("pages.assistant.clear") }}
-          </ion-button>
-        </ion-item-divider>
-
-        <!-- Ассистент действует от имени пользователя, гостю действовать не от кого. -->
-        <ion-item
-          v-if="!authStore.isAuthenticated"
-          class="auth-warning"
-          lines="none"
-          button
-          @click="goToAuth"
-        >
-          <IonIcon slot="start" :icon="alertCircle" />
-          <ion-label class="ion-text-wrap">
-            {{ $t("pages.assistant.auth_required") }}
-          </ion-label>
-        </ion-item>
-
-        <template v-else>
-          <ion-text v-if="!store.visibleMessages.length">
-            <p class="hint">{{ $t("pages.assistant.empty") }}</p>
-          </ion-text>
-
-          <!-- Текст ответа — как есть, через {{ }}: разметку от модели не рендерим. -->
-          <div
-            v-for="(message, index) in store.visibleMessages"
-            :key="index"
-            class="bubble"
-            :class="message.role"
-          >
-            {{ message.content }}
-          </div>
-
-          <ion-card v-if="store.pending.length" class="confirm">
-            <ion-card-content>
-              <h3>{{ $t("pages.assistant.confirm_title") }}</h3>
-              <div
-                v-for="action in store.pending"
-                :key="action.id"
-                class="action"
-              >
-                <p>{{ action.summary }}</p>
-                <details>
-                  <summary>{{ $t("pages.assistant.details") }}</summary>
-                  <pre>{{ formatArgs(action.args) }}</pre>
-                </details>
-              </div>
-              <div class="confirm_buttons">
-                <ion-button
-                  :disabled="store.loading"
-                  @click="store.resolve(store.pending.map((a) => a.id))"
-                >
-                  {{ $t("pages.assistant.confirm") }}
-                </ion-button>
-                <ion-button
-                  fill="outline"
-                  color="medium"
-                  :disabled="store.loading"
-                  @click="store.resolve([])"
-                >
-                  {{ $t("pages.assistant.reject") }}
-                </ion-button>
-              </div>
-            </ion-card-content>
-          </ion-card>
-
-          <div v-if="store.loading" class="bubble assistant muted">
-            <ion-spinner name="dots" /> {{ $t("pages.assistant.thinking") }}
-          </div>
-
-          <ion-text v-if="voice.error.value" color="danger">
-            <p class="hint">
-              {{ $t(`pages.assistant.errors.${voice.error.value}`) }}
-            </p>
-          </ion-text>
-
-          <ion-text v-if="store.error" color="danger">
-            <p class="hint">
-              {{ $t(`pages.assistant.errors.${store.error}`) }}
-            </p>
-          </ion-text>
-        </template>
-      </div>
-
-      <!--
-        Поле ввода прибито к низу ion-content (slot="fixed"), как полоса действий в списке
-        заявок: история длинная, и поле внизу истории уезжало бы за экран. Нижняя
-        навигация приложения остаётся под страницей — она вне роутера.
-      -->
-      <form
-        v-if="authStore.isAuthenticated"
-        ref="composer"
-        slot="fixed"
-        class="bulk-bar composer"
-        @submit.prevent="submit"
-      >
-        <!-- Пока ждём подтверждения, писать нельзя: сначала решение по действию. -->
-        <ion-textarea
-          v-model="draft"
-          :rows="1"
-          :auto-grow="true"
-          :disabled="Boolean(store.pending.length)"
-          :placeholder="
-            voice.transcribing.value
-              ? $t('pages.assistant.recognizing')
-              : $t('pages.assistant.placeholder')
-          "
-          @ionFocus="onFocus"
-          @keydown.enter.exact.prevent="submit"
+    <div class="assistant_layout">
+      <button
+        v-if="topicsOpen && !isDesktop"
+        class="topics_backdrop"
+        type="button"
+        :aria-label="$t('pages.assistant.hide_topics')"
+        @click="topicsOpen = false"
+      />
+      <aside v-if="topicsOpen" class="topics_panel">
+        <AssistantTopics
+          :conversations="store.conversations"
+          :active-id="store.activeId"
+          :loading-id="store.loadingId"
+          @create="createConversation"
+          @select="selectConversation"
+          @close="topicsOpen = false"
         />
-        <ion-button
-          v-if="voice.supported"
-          type="button"
-          shape="round"
-          fill="clear"
-          :color="voice.recording.value ? 'danger' : undefined"
-          :aria-label="
-            voice.recording.value
-              ? $t('pages.assistant.stop')
-              : $t('pages.assistant.mic')
-          "
-          :title="
-            voice.recording.value
-              ? $t('pages.assistant.stop')
-              : $t('pages.assistant.mic')
-          "
-          :disabled="
-            voice.transcribing.value ||
-            Boolean(store.pending.length) ||
-            store.loading
-          "
-          @click="voice.toggle"
+      </aside>
+
+      <section class="chat_panel">
+        <header class="chat_header">
+          <ion-button
+            v-if="!topicsOpen"
+            fill="clear"
+            shape="round"
+            :aria-label="$t('pages.assistant.show_topics')"
+            :title="$t('pages.assistant.show_topics')"
+            @click="topicsOpen = true"
+          >
+            <ion-icon slot="icon-only" :icon="listOutline" />
+          </ion-button>
+          <div class="chat_heading">
+            <h1>{{ $t("pages.assistant.title") }}</h1>
+            <p v-if="store.activeConversation?.title">
+              {{ store.activeConversation.title }}
+            </p>
+          </div>
+        </header>
+
+        <ion-content
+          ref="content"
+          :style="{ '--padding-bottom': `${composerHeight}px` }"
+          :scroll-events="true"
+          @ionScroll="onScroll"
         >
-          <ion-icon
-            slot="icon-only"
-            :icon="voice.recording.value ? stopCircleOutline : micOutline"
-          />
-        </ion-button>
-        <ion-button
-          type="submit"
-          shape="round"
-          :aria-label="$t('pages.assistant.send')"
-          :title="$t('pages.assistant.send')"
-          :disabled="!canSend"
-        >
-          <ion-icon slot="icon-only" :icon="sendOutline" />
-        </ion-button>
-      </form>
-    </ion-content>
+          <div class="messages">
+            <!-- Ассистент действует от имени пользователя, гостю действовать не от кого. -->
+            <ion-item
+              v-if="!authStore.isAuthenticated"
+              class="auth-warning"
+              lines="none"
+              button
+              @click="goToAuth"
+            >
+              <ion-icon slot="start" :icon="alertCircle" />
+              <ion-label class="ion-text-wrap">
+                {{ $t("pages.assistant.auth_required") }}
+              </ion-label>
+            </ion-item>
+
+            <template v-else>
+              <div v-if="store.loadingList" class="empty_state">
+                <ion-spinner name="dots" />
+              </div>
+              <div
+                v-else-if="!store.visibleMessages.length"
+                class="empty_state"
+              >
+                <ion-icon
+                  :icon="chatbubbleEllipsesOutline"
+                  aria-hidden="true"
+                />
+                <h2>{{ $t("pages.assistant.empty_title") }}</h2>
+                <p>{{ $t("pages.assistant.empty") }}</p>
+              </div>
+
+              <!-- Текст ответа — как есть, через {{ }}: разметку от модели не рендерим. -->
+              <div
+                v-for="(message, index) in store.visibleMessages"
+                :key="index"
+                class="bubble"
+                :class="message.role"
+              >
+                {{ message.content }}
+              </div>
+
+              <ion-card v-if="store.pending.length" class="confirm">
+                <ion-card-content>
+                  <h3>{{ $t("pages.assistant.confirm_title") }}</h3>
+                  <div
+                    v-for="action in store.pending"
+                    :key="action.id"
+                    class="action"
+                  >
+                    <p>{{ action.summary }}</p>
+                    <details>
+                      <summary>{{ $t("pages.assistant.details") }}</summary>
+                      <pre>{{ formatArgs(action.args) }}</pre>
+                    </details>
+                  </div>
+                  <div class="confirm_buttons">
+                    <ion-button
+                      :disabled="store.busy"
+                      @click="store.resolve(store.pending.map((a) => a.id))"
+                    >
+                      {{ $t("pages.assistant.confirm") }}
+                    </ion-button>
+                    <ion-button
+                      class="reject_button"
+                      fill="outline"
+                      :disabled="store.busy"
+                      @click="store.resolve([])"
+                    >
+                      {{ $t("pages.assistant.reject") }}
+                    </ion-button>
+                  </div>
+                </ion-card-content>
+              </ion-card>
+
+              <div v-if="store.loading" class="bubble assistant muted">
+                <ion-spinner name="dots" />
+                {{ $t("pages.assistant.thinking") }}
+              </div>
+
+              <ion-text v-if="voice.error.value" color="danger">
+                <p class="hint">
+                  {{ $t(`pages.assistant.errors.${voice.error.value}`) }}
+                </p>
+              </ion-text>
+
+              <ion-text v-if="store.error" color="danger">
+                <p class="hint">
+                  {{ $t(`pages.assistant.errors.${store.error}`) }}
+                </p>
+              </ion-text>
+            </template>
+          </div>
+
+          <form
+            v-if="authStore.isAuthenticated"
+            ref="composer"
+            slot="fixed"
+            class="composer"
+            @submit.prevent="submit"
+          >
+            <div class="composer_inner">
+              <!-- Пока ждём подтверждения, писать нельзя: сначала решение по действию. -->
+              <ion-textarea
+                :value="draft"
+                :rows="1"
+                :auto-grow="true"
+                :disabled="Boolean(store.pending.length)"
+                :placeholder="
+                  voice.transcribing.value
+                    ? $t('pages.assistant.recognizing')
+                    : $t('pages.assistant.placeholder')
+                "
+                @input="onComposerInput"
+                @ionFocus="onFocus"
+                @keydown.enter.exact.prevent="submit"
+              />
+              <ion-button
+                v-if="voice.supported"
+                type="button"
+                shape="round"
+                fill="clear"
+                :color="voice.recording.value ? 'danger' : undefined"
+                :aria-label="
+                  voice.recording.value
+                    ? $t('pages.assistant.stop')
+                    : $t('pages.assistant.mic')
+                "
+                :title="
+                  voice.recording.value
+                    ? $t('pages.assistant.stop')
+                    : $t('pages.assistant.mic')
+                "
+                :disabled="
+                  voice.transcribing.value ||
+                  Boolean(store.pending.length) ||
+                  store.busy
+                "
+                @click="voice.toggle"
+              >
+                <ion-icon
+                  slot="icon-only"
+                  :icon="voice.recording.value ? stopCircleOutline : micOutline"
+                />
+              </ion-button>
+              <ion-button
+                class="send_button"
+                type="submit"
+                shape="round"
+                :aria-label="$t('pages.assistant.send')"
+                :title="$t('pages.assistant.send')"
+                :disabled="!canSend"
+              >
+                <ion-icon slot="icon-only" :icon="arrowUpOutline" />
+              </ion-button>
+            </div>
+          </form>
+        </ion-content>
+      </section>
+    </div>
   </ion-page>
 </template>
 
 <script lang="ts" setup>
   /**
-   * Чат с ИИ-помощником — страница, а не оверлей: шапка и нижняя полоса приложения
-   * остаются на месте. Диалог живёт в сторе (store/assistant.ts), так что уход на
-   * другую вкладку и возврат его не теряют; выход из аккаунта — сбрасывает.
+   * Чат занимает всю рабочую область. Полная переписка живёт на сервере, а store держит
+   * только загруженные страницы; выход из аккаунта очищает данные на экране.
    */
   import {
-    IonContent,
-    IonIcon,
-    IonItem,
-    IonItemDivider,
-    IonLabel,
-    IonPage,
-    IonTextarea,
-    IonTitle,
-  } from "@ionic/vue";
-  import {
     alertCircle,
+    arrowUpOutline,
+    chatbubbleEllipsesOutline,
+    listOutline,
     micOutline,
-    sendOutline,
     stopCircleOutline,
   } from "ionicons/icons";
   import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute, useRouter } from "vue-router";
+  import AssistantTopics from "@/components/pagesParts/assistant/AssistantTopics.vue";
   import { useAssistantStore } from "@/store/assistant";
   import { useAuthStore } from "@/store/auth";
   import { useVoiceInput } from "@/mixins/useVoiceInput";
@@ -203,10 +233,37 @@
   const router = useRouter();
   const route = useRoute();
 
+  const desktopQuery = window.matchMedia("(min-width: 1024px)");
+  const isDesktop = ref(desktopQuery.matches);
+  const topicsOpen = ref(desktopQuery.matches);
+
+  function onDesktopChange(event: MediaQueryListEvent) {
+    isDesktop.value = event.matches;
+    topicsOpen.value = event.matches;
+  }
+  desktopQuery.addEventListener("change", onDesktopChange);
+  onBeforeUnmount(() =>
+    desktopQuery.removeEventListener("change", onDesktopChange),
+  );
+
+  async function createConversation() {
+    await store.createConversation();
+    if (!isDesktop.value) topicsOpen.value = false;
+  }
+
+  async function selectConversation(id: string) {
+    await store.selectConversation(id);
+    if (!isDesktop.value) topicsOpen.value = false;
+  }
+
   const draft = ref("");
+
+  function onComposerInput(event: Event) {
+    draft.value = (event.target as HTMLTextAreaElement | null)?.value ?? "";
+  }
+
   const composer = ref<HTMLFormElement | null>(null);
-  // Поле растёт вместе с текстом (до 120px), а общий отступ with-bulk-bar — константа 60px:
-  // последняя реплика уезжала бы под многострочное поле. Отступ следует за его высотой.
+  // Отступ следует за высотой многострочного поля, чтобы последняя реплика не ушла под него.
   const composerHeight = ref(0);
   let composerObserver: ResizeObserver | undefined;
   watch(composer, (form) => {
@@ -220,13 +277,16 @@
   });
   onBeforeUnmount(() => composerObserver?.disconnect());
   const content = ref<{
-    $el: { scrollToBottom: (duration?: number) => Promise<void> };
+    $el: {
+      scrollToBottom: (duration?: number) => Promise<void>;
+      getScrollElement: () => Promise<HTMLElement>;
+    };
   } | null>(null);
 
   const canSend = computed(
     () =>
       Boolean(draft.value.trim()) &&
-      !store.loading &&
+      !store.busy &&
       !store.pending.length &&
       !voice.busy.value,
   );
@@ -249,12 +309,32 @@
   }
 
   /**
-   * Клавиатура на телефоне отъедает пол-экрана: после того как вьюпорт сжался (meta
-   * interactive-widget=resizes-content в index.html), прокручиваем историю к последней реплике,
-   * иначе она остаётся под полем ввода.
+   * Клавиатура на телефоне отъедает пол-экрана: после того как вьюпорт сжался,
+   * прокручиваем историю к последней реплике.
    */
   function onFocus() {
     setTimeout(() => void content.value?.$el.scrollToBottom(150), 350);
+  }
+
+  async function onScroll(event: CustomEvent) {
+    const conversation = store.activeConversation;
+    if (
+      event.detail.scrollTop > 80 ||
+      !conversation?.nextBefore ||
+      conversation.messagesLoading
+    ) {
+      return;
+    }
+
+    const element = await content.value?.$el.getScrollElement();
+    if (!element) return;
+    const previousHeight = element.scrollHeight;
+    const previousTop = element.scrollTop;
+    const loaded = await store.loadOlder();
+    if (!loaded) return;
+
+    await nextTick();
+    element.scrollTop = previousTop + (element.scrollHeight - previousHeight);
   }
 
   function goToAuth() {
@@ -265,36 +345,135 @@
     return JSON.stringify(args, null, 2);
   }
 
-  // К новому сообщению — вниз, как в любом чате.
   watch(
-    () => [store.visibleMessages.length, store.pending.length, store.loading],
+    () => [
+      store.activeId,
+      store.visibleMessages.at(-1),
+      store.pending.length,
+      store.loading,
+    ],
     async () => {
       await nextTick();
       void content.value?.$el.scrollToBottom(150);
     },
   );
 
-  // Вышли (или токен протух) — диалог с данными прежнего аккаунта не должен остаться.
+  // Вышли (или токен протух) — чужие данные убираем с экрана, на сервере они остаются.
   watch(
     () => authStore.isAuthenticated,
     (authenticated) => {
-      if (!authenticated) store.reset();
+      if (authenticated) void store.load();
+      else store.reset();
     },
     { immediate: true },
   );
 </script>
 
 <style scoped>
+  .assistant_layout {
+    position: relative;
+    display: flex;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .topics_panel {
+    z-index: 20;
+    display: flex;
+    flex: 0 0 280px;
+    flex-direction: column;
+    width: 280px;
+    height: 100%;
+    border-right: 1px solid var(--ion-color-step-150, rgba(127, 127, 127, 0.3));
+    background: var(--ion-background-color);
+  }
+
+  .topics_panel :deep(.topics_list) {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .chat_panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    height: 100%;
+  }
+
+  .chat_header {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 8px;
+    align-items: center;
+    min-height: 60px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--ion-color-step-150, rgba(127, 127, 127, 0.3));
+  }
+
+  .chat_header ion-button {
+    margin-left: -8px;
+  }
+
+  .chat_heading {
+    min-width: 0;
+  }
+
+  .chat_heading h1 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+
+  .chat_heading p {
+    margin: 4px 0 0;
+    overflow: hidden;
+    font-size: 0.75rem;
+    opacity: 0.65;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  ion-content {
+    flex: 1;
+  }
+
+  .messages {
+    width: 100%;
+    max-width: 900px;
+    min-height: 100%;
+    margin: 0 auto;
+    padding: 16px;
+  }
+
+  .empty_state {
+    max-width: 560px;
+    margin: 12vh auto 0;
+    text-align: center;
+  }
+
+  .empty_state > ion-icon {
+    font-size: 48px;
+    color: var(--ion-color-secondary);
+  }
+
+  .empty_state h2 {
+    margin: 16px 0 8px;
+    font-size: 1.2rem;
+  }
+
+  .empty_state p,
   .hint {
     font-size: 0.9rem;
+    line-height: 1.55;
   }
 
   /* pre-wrap: модель отвечает абзацами и списками, а разметку мы не рендерим. */
   .bubble {
     max-width: 85%;
     margin: 0 0 8px;
-    padding: 8px 12px;
+    padding: 10px 14px;
     border-radius: 14px;
+    line-height: 1.5;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
@@ -348,20 +527,114 @@
     margin: 0;
   }
 
-  /* Общая .bulk-bar тянет кнопки на всю ширину — здесь кнопка «отправить» круглая. */
+  .confirm_buttons .reject_button {
+    --color: var(--ion-text-color);
+    --border-color: var(--ion-text-color);
+  }
+
   .composer {
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    justify-content: center;
+    padding: 12px 16px calc(12px + var(--ion-safe-area-bottom, 0px));
+    background: var(--ion-background-color);
+  }
+
+  .composer_inner {
+    display: flex;
+    gap: 6px;
     align-items: flex-end;
+    width: 100%;
+    max-width: 900px;
+    padding: 6px 6px 6px 16px;
+    border: 1px solid var(--ion-color-step-250, rgba(127, 127, 127, 0.35));
+    border-radius: 26px;
+    background: var(--ion-color-step-50, rgba(127, 127, 127, 0.08));
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .composer_inner:focus-within {
+    border-color: var(--ion-color-primary);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.24);
   }
 
   .composer ion-button {
-    flex: 0 0 auto;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    margin: 0;
+    --padding-start: 0;
+    --padding-end: 0;
+    --border-radius: 50%;
+  }
+
+  .composer .send_button {
+    --background: var(--ion-color-primary);
+    --color: var(--ion-color-primary-contrast);
+    --background-hover: var(--ion-color-primary-shade);
   }
 
   .composer ion-textarea {
     flex: 1;
-    font-size: 0.9rem;
     min-height: 40px;
-    max-height: 120px;
+    max-height: 140px;
+    margin: 0;
     overflow-y: auto;
+    font-size: 1rem;
+    line-height: 1.45;
+    --padding-start: 0;
+    --padding-end: 4px;
+    --padding-top: 8px;
+    --padding-bottom: 8px;
+    --border-width: 0;
+    --highlight-height: 0;
+  }
+
+  @media (max-width: 1023px) {
+    .topics_panel {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: min(86vw, 320px);
+    }
+
+    .topics_backdrop {
+      position: absolute;
+      z-index: 10;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      background: rgba(0, 0, 0, 0.45);
+    }
+
+    .chat_header {
+      padding-left: 12px;
+    }
+
+    .composer {
+      padding: 8px 8px calc(8px + var(--ion-safe-area-bottom, 0px));
+    }
+
+    .composer_inner {
+      padding-left: 12px;
+      border-radius: 23px;
+    }
+
+    .composer ion-textarea {
+      font-size: 16px;
+    }
+
+    .empty_state {
+      margin-top: 6vh;
+    }
   }
 </style>

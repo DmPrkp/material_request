@@ -224,10 +224,15 @@
       }
     },
     "assistant": {
-      "title": "Assistant",
-      "placeholder": "Ask about requests, warehouses…",
+      "title": "AI construction assistant",
+      "placeholder": "Ask about construction, requests, stock…",
       "send": "Send",
-      "empty": "I can see your requests, warehouses and companies and search materials. I only change anything after you confirm.",
+      "empty_title": "What do you need on site?",
+      "empty": "I can find work technologies and materials, show your requests, companies and warehouse stock. I create and change requests only after your confirmation.",
+      "topics": "Chats",
+      "new_topic": "New topic",
+      "show_topics": "Show chats",
+      "hide_topics": "Hide chats",
       "confirm_title": "Confirm the action",
       "confirm": "Confirm",
       "reject": "Reject",
@@ -435,9 +440,9 @@
       "home": "to requests"
     },
     "landing": {
-      "title": "Calculation and management of materials and tools",
-      "lead": "The application determines the required materials, hand and power tools for a given scope of work and keeps track of them afterwards. The calculation uses consumption rates for each technology stage; the result is saved as a request. A request is passed to the crew or received into a company warehouse. Items are moved between warehouses and issued to company members; each member has a list of what was issued to them.",
-      "cta": "Go to calculation",
+      "title": "AI construction assistant",
+      "lead": "Manage construction data through a conversation: the AI agent shows requests, companies and warehouse stock, finds materials and work technologies, and creates or updates requests after your confirmation. The app also calculates materials, hand tools and power tools using consumption rates for each work stage.",
+      "cta": "Open assistant chat",
       "method": {
         "title": "Calculation method",
         "intro": "A technology consists of stages. Each stage has rates: for materials — per unit of work volume, for tools — per crew. A crew is the smallest working group; a team consists of one or more crews.",
@@ -462,7 +467,7 @@
           }
         }
       },
-      "scenarios_title": "Workflow",
+      "scenarios_title": "What the app can do",
       "scenarios": {
         "zayavka": {
           "title": "Calculating a request",
@@ -511,8 +516,8 @@
         }
       },
       "assistant": {
-        "title": "AI assistant",
-        "intro": "The assistant understands plain-language questions and works with your data in the app — with the same permissions as you. Available after signing in: the button is in the bottom menu.",
+        "title": "Manage through an AI agent",
+        "intro": "Describe the task in plain language and the assistant will find the relevant data and suggest an action. It works with your permissions and is available after sign-in through the chat button above.",
         "items": {
           "requests": {
             "term": "Requests",

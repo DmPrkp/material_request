@@ -169,8 +169,8 @@ type LandingTexts = {
 /**
  * Главная — целиком, а не только h1 и описание: весь её текст статичен (словари
  * интерфейса, не API), и Яндекс, который SPA рендерит плохо, видит всю страницу.
- * Порядок — ключей в словаре: он совпадает с constants/landing.ts, а сам модуль
- * отсюда не импортировать — он тянет ionicons.
+ * Порядок блоков совпадает с MainPage.vue, а constants/landing.ts отсюда не
+ * импортировать — он тянет ionicons.
  */
 function renderLanding(locale: Locale) {
   const l = readDictionary(locale).pages.landing as LandingTexts;
@@ -190,10 +190,10 @@ function renderLanding(locale: Locale) {
     .join("");
   return (
     `<h1>${esc(l.title)}</h1><p>${esc(l.lead)}</p>` +
-    `<p><a href="/${locale}/${CALCULATOR_KEY}">${esc(l.cta)}</a></p>` +
-    `<section><h2>${esc(l.scenarios_title)}</h2>${scenarios}</section>` +
+    `<p><a href="/${locale}/ai_halper">${esc(l.cta)}</a></p>` +
     `<section><h2>${esc(l.assistant.title)}</h2><p>${esc(l.assistant.intro)}</p>` +
     `<dl>${terms(l.assistant.items)}</dl></section>` +
+    `<section><h2>${esc(l.scenarios_title)}</h2>${scenarios}</section>` +
     `<section><h2>${esc(l.method.title)}</h2><p>${esc(l.method.intro)}</p>` +
     `<dl>${terms(l.method.items)}</dl></section>` +
     `<section><h2>${esc(l.properties.title)}</h2><dl>${terms(l.properties.items)}</dl></section>`

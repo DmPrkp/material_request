@@ -42,10 +42,14 @@
         <ion-progress-bar v-if="preloaderStatus" type="indeterminate" />
       </ion-toolbar>
     </ion-header>
-    <ion-content id="main-content" class="main_content">
+    <ion-content
+      id="main-content"
+      class="main_content"
+      :class="{ assistant_content: onAssistantPage }"
+    >
       <router-view></router-view>
     </ion-content>
-    <FooterBar />
+    <FooterBar v-if="!onAssistantPage" />
     <!-- Модалки и меню в корне, а не рядом с шапкой: стили шапки не влияют на оверлей. -->
     <SideMenu />
     <ProfileModal :is-open="profileOpen" @close="profileOpen = false" />
@@ -104,6 +108,7 @@
 
   const route = useRoute();
   const router = useRouter();
+  const onAssistantPage = computed(() => route.name === "ai_halper");
   const locale = route.params.locale || import.meta.env.VITE_DEFAULT_LOCALE;
 
   onMounted(() => {
@@ -135,5 +140,10 @@
     max-width: 1000px;
     display: flex;
     align-self: center;
+  }
+
+  .main_content.assistant_content {
+    width: 100%;
+    max-width: none;
   }
 </style>

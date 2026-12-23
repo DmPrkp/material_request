@@ -10,12 +10,12 @@ export const OG_IMAGE = `${SITE_URL}/logo-img.jpg`;
 /** Страница без своего ключа — дочерние технологии из словаря и прочее. */
 const defaultSeo: SeoPages[string] = {
   title: {
-    en: "Construction materials calculator and requests",
-    ru: "Калькулятор строительных материалов и заявки",
+    en: "AI construction assistant and request management",
+    ru: "ИИ-помощник по строительству и управление заявками",
   },
   description: {
-    en: "Calculate materials, hand and power tools for a work technology and put together a request for your crew or procurement. Free, no sign-up required.",
-    ru: "Расчёт материалов, ручного и электроинструмента по технологии работ и заявка для бригады или снабжения. Бесплатно и без регистрации.",
+    en: "A construction AI agent for materials, tools, requests, warehouses and catalogs. Manage data in plain language; every change requires your confirmation.",
+    ru: "Строительный ИИ-агент для материалов, инструмента, заявок, складов и справочников. Управление обычным языком, изменения — после подтверждения.",
   },
 };
 
@@ -243,30 +243,26 @@ const seoPages: SeoPages = {
       ru: "Технологии внутренней отделки по этапам: перегородки, поверхности — материалы и инструмент.",
     },
   },
-  // Главная: «/» и «/ru» ведут сюда (router/index.ts, docker/nginx.conf). Сценарии
-  // со скриншотами (pages/MainPage.vue). description — до ~160 знаков: длиннее
-  // поисковики обрезают.
-  // Формулировки здесь и у технологий — по частотам Вордстата (сентябрь 2026):
-  // «заявка на материалы» 4318/мес, «расчёт строительных материалов» 1713, «учёт
-  // строительных материалов» 1179, «СФТК» 7906 рядом с «мокрый фасад» 24950.
+  // Главная: «/» и «/ru» ведут сюда (router/index.ts, docker/nginx.conf).
+  // Публичное описание агента и сценарии — pages/MainPage.vue. Description — до ~160 знаков.
   main: {
     title: {
-      en: "Online material requests: materials and tools calculation",
-      ru: "Заявка на материалы онлайн: расчёт стройматериалов и инструмента",
+      en: "AI construction assistant: materials and requests",
+      ru: "ИИ-помощник по строительству: материалы и заявки",
     },
     description: {
-      en: "Calculate construction materials and tools by consumption rates, make a material request, track materials on site and tools issued. Free.",
-      ru: "Расчёт строительных материалов и инструмента по нормам, заявка на материалы, учёт материалов на объекте и выдачи инструмента. Бесплатно.",
+      en: "AI construction assistant: find materials and technologies, view requests and stock, and manage data in plain language. Changes require confirmation.",
+      ru: "ИИ-помощник по строительству: найдёт материалы и технологии, покажет заявки и остатки, поможет с расчётом. Изменения — после подтверждения.",
     },
   },
   about: {
     title: {
-      en: "About the project",
-      ru: "О проекте",
+      en: "About the AI construction assistant",
+      ru: "Об ИИ-помощнике по строительству",
     },
     description: {
-      en: "Zayávka — a free service for calculating construction materials and tools and making requests for crews.",
-      ru: "Zayávka — бесплатный сервис расчёта строительных материалов и инструмента и заявок для бригад.",
+      en: "Zayávka — an AI construction assistant for managing requests in plain language, calculating materials and tools, and working with warehouses and catalogs.",
+      ru: "Zayávka — ИИ-помощник по строительству: управление заявками обычным языком, расчёт материалов и инструмента, склады и справочники.",
     },
   },
 };

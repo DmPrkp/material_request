@@ -12,7 +12,42 @@ describe('tools', () => {
 
   it('изменяющие инструменты помечены write', () => {
     const writes = TOOLS.filter((t) => t.write).map((t) => t.name);
-    expect([...writes].sort()).toEqual(['create_zayavka', 'delete_zayavka', 'update_zayavka']);
+    expect([...writes].sort()).toEqual([
+      'create_warehouse',
+      'create_zayavka',
+      'delete_zayavka',
+      'update_zayavka',
+    ]);
+  });
+});
+
+describe('create_warehouse', () => {
+  it('создаёт склад от имени пользователя', async () => {
+    const tool = TOOLS.find((t) => t.name === 'create_warehouse')!;
+    const request = vi.fn().mockResolvedValue({ ok: true, status: 201, body: { id: 3, name: 'Тест' } });
+    const user = { id: 1, role: 'USER' as const };
+    const args = tool.schema.parse({
+      name: '  Тест  ',
+      address: '  Москва  ',
+      description: '  Основной склад  ',
+      companyId: 2,
+    });
+
+    const res = await tool.run({ request } as unknown as ServiceClient, user, args);
+
+    expect(tool.summary(args)).toBe('Создать склад «Тест»');
+    expect(request).toHaveBeenCalledWith(user, 'warehouse', 'POST', '/warehouses', {
+      name: 'Тест',
+      address: 'Москва',
+      description: 'Основной склад',
+      companyId: 2,
+    });
+    expect(res.body).toEqual({ id: 3, name: 'Тест' });
+  });
+
+  it('не принимает владельца из аргументов модели', () => {
+    const tool = TOOLS.find((t) => t.name === 'create_warehouse')!;
+    expect(tool.schema.safeParse({ name: 'Тест', ownerId: 8 }).success).toBe(false);
   });
 });
 

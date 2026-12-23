@@ -1,6 +1,6 @@
 import BaseModel, { HttpError } from "./BaseModel";
 
-/** Формат function calling: диалог хранит клиент и присылает его ассистенту целиком. */
+/** Формат function calling; полную историю для модели читает сервер из своей базы. */
 export type ToolCall = {
   id: string;
   type: "function";
@@ -27,17 +27,55 @@ export type ChatResponse = {
   pending: PendingAction[];
 };
 
+export type AssistantConversationMeta = {
+  id: string;
+  title: string;
+  pending: PendingAction[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type StoredChatMessage = ChatMessage & { id: number };
+
+export type MessagesPage = {
+  items: StoredChatMessage[];
+  nextBefore: number | null;
+};
+
+export type ChatRequest = {
+  message?: string;
+  approve?: string[];
+  locale?: string;
+};
+
 export default class AssistantModel extends BaseModel {
   static apiVersion = "/ai/api/v1";
 
-  /** approve — id вызовов, которые человек подтвердил; остальные ассистент считает отказом. */
-  static chat(messages: ChatMessage[], approve?: string[], locale?: string) {
+  static createConversation() {
+    return this.post<AssistantConversationMeta>({
+      params: "/conversations",
+      body: {},
+    });
+  }
+
+  static listConversations() {
+    return this.get<AssistantConversationMeta[]>("/conversations");
+  }
+
+  static messages(conversationId: string, before?: number) {
+    return this.get<MessagesPage>(
+      `/conversations/${conversationId}/messages?limit=20${before ? `&before=${before}` : ""}`,
+    );
+  }
+
+  /** Полную историю собирает сервер; approve — id разрешённых вызовов. */
+  static chat(conversationId: string, request: ChatRequest) {
     return this.post<ChatResponse>({
-      params: "/chat",
+      params: `/conversations/${conversationId}/chat`,
       body: {
-        messages,
-        ...(approve ? { approve } : {}),
-        ...(locale ? { locale } : {}),
+        ...(request.message !== undefined ? { message: request.message } : {}),
+        ...(request.approve !== undefined ? { approve: request.approve } : {}),
+        ...(request.locale ? { locale: request.locale } : {}),
       },
     });
   }

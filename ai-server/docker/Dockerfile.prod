@@ -24,8 +24,9 @@ COPY package*.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --prefer-offline --no-audit --no-fund --no-update-notifier --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000
 
 COPY --from=build /usr/ai-server/dist ./dist
+COPY --from=build /usr/ai-server/drizzle ./drizzle
 
 USER node
 EXPOSE 4800
 
-CMD ["node", "dist/main"]
+CMD ["sh", "-c", "node dist/db/migrate && node dist/main"]

@@ -2,7 +2,7 @@ import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
 export const MAX_MESSAGES = 60;
-const MAX_CONTENT = 20_000;
+export const MAX_CONTENT = 20_000;
 
 export const toolCallSchema = z.object({
   id: z.string().min(1).max(100),
@@ -11,7 +11,7 @@ export const toolCallSchema = z.object({
 });
 
 /**
- * Диалог хранит клиент и присылает целиком: у сервиса нет базы. Роли system нет намеренно —
+ * Для модели историю собирает сервер из своей базы. Роли system нет намеренно —
  * системную инструкцию задаём только мы, иначе клиент переписал бы правила ассистента.
  */
 export const messageSchema = z.discriminatedUnion('role', [

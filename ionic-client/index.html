@@ -2,9 +2,7 @@
 <html lang="ru">
   <head>
     <meta charset="utf-8" />
-    <title>
-      Zayávka — Заявки на строительные материалы и калькулятор расхода
-    </title>
+    <title>Zayávka — ИИ-помощник по строительству: материалы и заявки</title>
     <!--
       data-seo — для тех, кто JS не исполняет (превью ссылок в мессенджерах, часть роботов).
       После запуска их убирает router/seo.ts и ставит свои, по странице.
@@ -12,73 +10,40 @@
     <meta
       data-seo
       name="description"
-      content="Расчёт материалов, ручного и электроинструмента по технологии работ и заявка для бригады или снабжения. Бесплатно и без регистрации."
+      content="ИИ-помощник по строительству: найдёт материалы и технологии, покажет заявки и остатки, поможет с расчётом. Изменения — после подтверждения."
     />
-    <meta
-      data-seo
-      property="og:type"
-      content="website"
-    />
-    <meta
-      data-seo
-      property="og:site_name"
-      content="Zayávka"
-    />
+    <meta data-seo property="og:type" content="website" />
+    <meta data-seo property="og:site_name" content="Zayávka" />
     <meta
       data-seo
       property="og:title"
-      content="Zayávka — Заявки на строительные материалы и калькулятор расхода"
+      content="Zayávka — ИИ-помощник по строительству: материалы и заявки"
     />
     <meta
       data-seo
       property="og:description"
-      content="Расчёт материалов, ручного и электроинструмента по технологии работ и заявка для бригады или снабжения. Бесплатно и без регистрации."
+      content="ИИ-помощник по строительству: найдёт материалы и технологии, покажет заявки и остатки, поможет с расчётом. Изменения — после подтверждения."
     />
-    <meta
-      data-seo
-      property="og:url"
-      content="https://zayavka.app/"
-    />
+    <meta data-seo property="og:url" content="https://zayavka.app/" />
     <meta
       data-seo
       property="og:image"
       content="https://zayavka.app/logo-img.jpg"
     />
-    <meta
-      data-seo
-      property="og:locale"
-      content="ru_RU"
-    />
-    <meta
-      data-seo
-      name="twitter:card"
-      content="summary_large_image"
-    />
+    <meta data-seo property="og:locale" content="ru_RU" />
+    <meta data-seo name="twitter:card" content="summary_large_image" />
 
     <base href="/" />
 
-    <meta
-      name="color-scheme"
-      content="light dark"
-    />
+    <meta name="color-scheme" content="light dark" />
     <meta
       name="viewport"
       content="viewport-fit=cover, width=device-width, initial-scale=1.0, interactive-widget=resizes-content"
     />
-    <meta
-      name="format-detection"
-      content="telephone=no"
-    />
-    <meta
-      name="msapplication-tap-highlight"
-      content="no"
-    />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="msapplication-tap-highlight" content="no" />
 
-    <link
-      rel="apple-touch-icon"
-      sizes="180x180"
-      href="/apple-touch-icon.png"
-    />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <!--
       120×120 — первым: Яндекс берёт иконку для сниппета из <link rel="icon"> и
       рекомендует не меньше 120×120, а 16/32 в выдаче выглядят мылом.
@@ -89,41 +54,15 @@
       sizes="120x120"
       href="/favicon-120x120.png"
     />
-    <link
-      rel="icon"
-      href="/favicon.ico"
-      sizes="any"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="32x32"
-      href="/favicon-32x32.png"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="16x16"
-      href="/favicon-16x16.png"
-    />
-    <link
-      rel="manifest"
-      href="/manifest.json"
-    />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="manifest" href="/manifest.json" />
 
     <!-- add to homescreen for ios -->
-    <meta
-      name="apple-mobile-web-app-capable"
-      content="yes"
-    />
-    <meta
-      name="apple-mobile-web-app-title"
-      content="Zayávka App"
-    />
-    <meta
-      name="mobile-web-app-capable"
-      content="yes"
-    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Zayávka App" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta
       name="apple-mobile-web-app-status-bar-style"
       content="black-translucent"
@@ -134,7 +73,7 @@
         "@type": "WebApplication",
         "name": "Zayávka",
         "url": "https://zayavka.app",
-        "description": "Калькулятор строительных материалов и инструмента по технологии работ и заявки для бригад",
+        "description": "ИИ-помощник по строительству для управления заявками, материалами, инструментом, складами и справочниками",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Any",
         "inLanguage": ["ru", "en"],
@@ -233,9 +172,6 @@
 
   <body>
     <div id="app"></div>
-    <script
-      type="module"
-      src="/src/main.ts"
-    ></script>
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

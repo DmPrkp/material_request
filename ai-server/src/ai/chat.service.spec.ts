@@ -1,10 +1,12 @@
 import { BadRequestException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 
 import type { ChatDto } from './chat.dto';
 import { ChatService, MAX_STEPS, OFF_TOPIC } from './chat.service';
 import type { AssistantReply, Llm } from './llm';
 import type { ServiceClient } from './service-client';
+import type { Tool } from './tools';
 
 const user = { id: 7, role: 'USER' as const };
 const call = (id: string, name: string, args: unknown = {}) => ({
@@ -43,6 +45,30 @@ describe('ChatService', () => {
     expect(request).toHaveBeenCalledWith(expect.objectContaining(user), 'order', 'GET', '/zayavka');
     expect(res.status).toBe('done');
     expect(res.messages.map((m) => m.role)).toEqual(['assistant', 'tool', 'assistant']);
+  });
+
+  it('добавляет контекстные инструменты без дублей обычных', async () => {
+    const complete = vi
+      .fn()
+      .mockResolvedValueOnce({ content: 'ДА' })
+      .mockResolvedValueOnce({ content: 'ok' });
+    const svc = new ChatService({ transcribe: vi.fn(), complete }, { request } as unknown as ServiceClient);
+    const historyTool: Tool = {
+      name: 'history',
+      description: 'История',
+      write: false,
+      schema: z.object({}),
+      summary: () => 'История',
+      run: vi.fn(),
+    };
+
+    await svc.chat(user, dto([{ role: 'user', content: 'привет' }]), [historyTool]);
+
+    const definitions = complete.mock.calls[1][2].toolDefinitions.map(
+      (definition: { function: { name: string } }) => definition.function.name,
+    );
+    expect(definitions.filter((name: string) => name === 'list_zayavki')).toHaveLength(1);
+    expect(definitions.filter((name: string) => name === 'history')).toHaveLength(1);
   });
 
   it('запись не выполняет, а ждёт подтверждения', async () => {

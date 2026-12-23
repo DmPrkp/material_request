@@ -12,12 +12,18 @@ export type AssistantReply = { content: string | null; tool_calls?: ToolCall[] }
 /** Шов под тесты: ChatService не знает про SDK. */
 export type AudioInput = { buffer: Buffer; filename: string; mimetype: string };
 
+export type CompleteOptions = {
+  /** tools: false — обычный ответ без вызова инструментов (классификатор темы). */
+  tools?: boolean;
+  /** Полный набор инструментов, включая контекстные history-tools. */
+  toolDefinitions?: ReturnType<typeof toolDefinitions>;
+};
+
 export interface Llm {
   /** Речь в текст. language — подсказка модели (ru, en). */
   transcribe(audio: AudioInput, language: string): Promise<string>;
 
-  /** tools: false — обычный ответ без вызова инструментов (классификатор темы). */
-  complete(system: string, messages: ChatMessage[], options?: { tools?: boolean }): Promise<AssistantReply>;
+  complete(system: string, messages: ChatMessage[], options?: CompleteOptions): Promise<AssistantReply>;
 }
 
 @Injectable()
@@ -46,12 +52,12 @@ export class OpenAiLlm implements Llm {
   async complete(
     system: string,
     messages: ChatMessage[],
-    options: { tools?: boolean } = {},
+    options: CompleteOptions = {},
   ): Promise<AssistantReply> {
     const completion = await this.openai().chat.completions.create({
       model: this.config.model,
       messages: [{ role: 'system', content: system }, ...messages] as OpenAI.ChatCompletionMessageParam[],
-      ...(options.tools === false ? {} : { tools: toolDefinitions() }),
+      ...(options.tools === false ? {} : { tools: options.toolDefinitions ?? toolDefinitions() }),
     });
 
     const message = completion.choices[0]?.message;

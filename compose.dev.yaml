@@ -287,7 +287,7 @@ services:
       - mailpit
 
   ai-server:
-    # ИИ-ассистент. Своей базы нет: диалог хранит клиент. Ходит в соседние сервисы от имени
+    # ИИ-ассистент с серверными диалогами. Ходит в соседние сервисы от имени
     # пользователя (X-User-* от nginx), поэтому секрета JWT не знает. Без AI_TOKEN поднимается,
     # а чат отвечает 503 — стек из-за него не падает.
     build:
@@ -296,6 +296,8 @@ services:
     ports:
       - 4800:4800
     environment:
+      <<: *db-env
+      POSTGRES_DB: ai
       LOG_DIR: /var/log/matli
       AI_TOKEN: ${AI_TOKEN:-}
       AI_BASE_URL: ${AI_BASE_URL:-}
@@ -318,6 +320,11 @@ services:
           path: ./ai-server/nest-cli.json
         - action: rebuild
           path: ./ai-server/docker
+        - action: rebuild
+          path: ./ai-server/drizzle
+    depends_on:
+      db:
+        condition: service_healthy
 
   telegram-server:
     # Telegram-бот. Своей базы нет, long polling отключён. Входящие принимаются через webhook,

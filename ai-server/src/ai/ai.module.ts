@@ -16,5 +16,6 @@ import { ServiceClient } from './service-client';
     { provide: AI_CONFIG, useFactory: () => aiConfigFromEnv() },
     { provide: LLM, useClass: OpenAiLlm },
   ],
+  exports: [ChatService],
 })
 export class AiModule {}

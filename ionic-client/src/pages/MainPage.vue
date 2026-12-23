@@ -1,9 +1,8 @@
 <template>
   <!--
-    Главная для тех, кто пришёл впервые: что делает приложение, как считает и как с
-    ним работать. Тон — описание, а не реклама: метод расчёта, порядок работы по
-    настоящим скриншотам (constants/landing.ts), устройство данных.
-    Адрес /ru/main оставлен прежним — он был в sitemap и в закладках.
+    Главная ведёт в чат с ИИ-помощником. Ниже — его возможности, сценарии приложения
+    по настоящим скриншотам (constants/landing.ts), метод расчёта и устройство данных.
+    Адрес /ru/main сохранён для sitemap и существующих ссылок.
   -->
   <ion-page>
     <ion-content>
@@ -14,15 +13,32 @@
           <!-- Обёртка, а не класс на кнопке: ширину ей задаёт fullWidth, и перебить его
                из родителя нечем — стили компонента специфичнее. -->
           <div class="hero__cta">
-            <PlasmaButton fullWidth :to="calculatorPath">
+            <PlasmaButton fullWidth :to="assistantPath">
               {{ $t("pages.landing.cta") }}
             </PlasmaButton>
           </div>
         </header>
 
+        <!-- Чат закрыт от индексации, поэтому возможности агента описаны на публичной главной. -->
         <section class="section">
           <h2 class="section__title">
             <span class="section__num">1</span>
+            {{ $t("pages.landing.assistant.title") }}
+          </h2>
+          <p class="section__intro">
+            {{ $t("pages.landing.assistant.intro") }}
+          </p>
+          <dl class="terms">
+            <template v-for="key in LANDING_ASSISTANT" :key="key">
+              <dt>{{ $t(`pages.landing.assistant.items.${key}.term`) }}</dt>
+              <dd>{{ $t(`pages.landing.assistant.items.${key}.text`) }}</dd>
+            </template>
+          </dl>
+        </section>
+
+        <section class="section">
+          <h2 class="section__title">
+            <span class="section__num">2</span>
             {{ $t("pages.landing.scenarios_title") }}
           </h2>
           <!--
@@ -59,26 +75,6 @@
           </ion-segment-view>
         </section>
 
-        <!--
-          После примеров, а не отдельной страницей: сам чат закрыт от индексации
-          (только для вошедших), и рассказать о помощнике поисковику можно только здесь.
-        -->
-        <section class="section">
-          <h2 class="section__title">
-            <span class="section__num">2</span>
-            {{ $t("pages.landing.assistant.title") }}
-          </h2>
-          <p class="section__intro">
-            {{ $t("pages.landing.assistant.intro") }}
-          </p>
-          <dl class="terms">
-            <template v-for="key in LANDING_ASSISTANT" :key="key">
-              <dt>{{ $t(`pages.landing.assistant.items.${key}.term`) }}</dt>
-              <dd>{{ $t(`pages.landing.assistant.items.${key}.text`) }}</dd>
-            </template>
-          </dl>
-        </section>
-
         <section class="section">
           <h2 class="section__title">
             <span class="section__num">3</span>
@@ -112,7 +108,7 @@
         </section>
 
         <footer class="outro">
-          <PlasmaButton fullWidth :to="calculatorPath">
+          <PlasmaButton fullWidth :to="assistantPath">
             {{ $t("pages.landing.cta") }}
           </PlasmaButton>
         </footer>
@@ -163,8 +159,8 @@
   });
   onBeforeUnmount(() => resizeObserver?.disconnect());
 
-  // Ссылка, а не router.push по клику: переход главная → калькулятор видит поисковик.
-  const calculatorPath = computed(() => `/${route.params.locale}/calculator`);
+  // Настоящая ссылка доступна поисковику и в статическом HTML до загрузки JS.
+  const assistantPath = computed(() => `/${route.params.locale}/ai_halper`);
 </script>
 
 <style scoped>
@@ -188,6 +184,7 @@
     line-height: 1.55;
     opacity: 0.85;
   }
+
 
   .section__title {
     display: flex;
