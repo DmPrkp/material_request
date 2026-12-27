@@ -17,14 +17,15 @@
             :image="item.img"
             :text="item.disable ? 'disable' : undefined"
           ></ImageText>
-          <!-- Разделы без фотографии: та же карточка, вместо снимка — иконка. -->
-          <div v-else class="icon_cover">
+          <!-- Разделы без фотографии: та же карточка с общей заглушкой. -->
+          <div v-else class="image_cover">
             <div v-if="item.disable" class="inscription">
               {{ $t('ui.labels["disable"]') }}
             </div>
-            <ion-icon
-              :icon="item.icon"
-              :class="item.disable ? 'grayscale-icon' : ''"
+            <img
+              src="/main-menu/no-image.jpg"
+              alt=""
+              :class="item.disable ? 'grayscale-image' : ''"
             />
           </div>
           <ion-card-header color="medium">
@@ -51,7 +52,6 @@
     IonCard,
     IonCardHeader,
     IonCardTitle,
-    IonIcon,
   } from "@ionic/vue";
 
   import ImageText from "@/components/ui/ImageText.vue";
@@ -68,26 +68,6 @@
 </script>
 
 <style scoped>
-  .icon_cover {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    background: var(--ion-color-light-shade, #e0e0e0);
-  }
-
-  .icon_cover ion-icon {
-    font-size: 5rem;
-    color: var(--ion-color-medium);
-  }
-
-  .grayscale-icon {
-    filter: grayscale(100%);
-    opacity: 0.5;
-  }
-
   .inscription {
     position: absolute;
     top: 40%;
