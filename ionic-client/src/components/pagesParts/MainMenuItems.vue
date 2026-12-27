@@ -68,21 +68,13 @@
 </script>
 
 <style scoped>
-  ion-col {
-    display: flex;
-  }
-
-  ion-card {
-    flex: 1;
-  }
-
   .icon_cover {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     width: 100%;
-    aspect-ratio: 800 / 390;
+    aspect-ratio: 16 / 9;
     background: var(--ion-color-light-shade, #e0e0e0);
   }
 
