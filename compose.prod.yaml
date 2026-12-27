@@ -196,6 +196,7 @@ services:
       AI_TOKEN: ${AI_TOKEN:-}
       AI_BASE_URL: ${AI_BASE_URL:-}
       AI_MODEL: ${AI_MODEL:-}
+      AI_SEARCH_PROVIDER: ${AI_SEARCH_PROVIDER:-}
     volumes:
       - ./logs:/var/log/matli
     depends_on:

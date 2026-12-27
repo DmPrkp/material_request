@@ -13,11 +13,16 @@ describe('tools', () => {
   it('изменяющие инструменты помечены write', () => {
     const writes = TOOLS.filter((t) => t.write).map((t) => t.name);
     expect([...writes].sort()).toEqual([
+      'create_calculated_zayavka',
       'create_warehouse',
       'create_zayavka',
       'delete_zayavka',
       'update_zayavka',
     ]);
+  });
+
+  it('общие нормы ассистент сохраняет автономно, без подтверждения', () => {
+    expect(TOOLS.find((t) => t.name === 'save_shared_norms')?.write).toBe(false);
   });
 });
 

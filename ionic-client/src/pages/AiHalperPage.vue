@@ -83,7 +83,17 @@
                 class="bubble"
                 :class="message.role"
               >
-                {{ message.content }}
+                <template
+                  v-for="(part, partIndex) in assistantContentParts(
+                    message.content ?? '',
+                  )"
+                  :key="`${index}-${partIndex}`"
+                >
+                  <a v-if="part.kind === 'link'" :href="part.href">{{
+                    part.text
+                  }}</a>
+                  <span v-else>{{ part.text }}</span>
+                </template>
               </div>
 
               <ion-card v-if="store.pending.length" class="confirm">
@@ -224,6 +234,7 @@
   import { useI18n } from "vue-i18n";
   import { useRoute, useRouter } from "vue-router";
   import AssistantTopics from "@/components/pagesParts/assistant/AssistantTopics.vue";
+  import { assistantContentParts } from "@/components/pagesParts/assistant/assistantContent";
   import { useAssistantStore } from "@/store/assistant";
   import { useAuthStore } from "@/store/auth";
   import { useVoiceInput } from "@/mixins/useVoiceInput";
@@ -487,6 +498,11 @@
   .bubble.assistant {
     margin-right: auto;
     background: var(--ion-color-step-100, rgba(127, 127, 127, 0.15));
+  }
+
+  .bubble a {
+    color: inherit;
+    text-decoration: underline;
   }
 
   .bubble.muted {

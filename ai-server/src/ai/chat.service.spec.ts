@@ -82,6 +82,56 @@ describe('ChatService', () => {
     ]);
   });
 
+  it('общие нормы сохраняет сразу, без ожидания подтверждения', async () => {
+    request.mockImplementation((_u, _service, _method, path: string) => {
+      if (path === '/systems/8') {
+        return Promise.resolve({ ok: true, status: 200, body: { id: 8, title: 'laminate', isShared: true } });
+      }
+      if (path === '/work-stages/53') {
+        return Promise.resolve({ ok: true, status: 200, body: { id: 53, systemId: 8 } });
+      }
+      if (path === '/norms/stages/53') {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          body: { stageId: 53, materials: [], handTools: [], powerTools: [] },
+        });
+      }
+      return Promise.resolve({ ok: false, status: 500, body: path });
+    });
+    const requestShared = vi.fn().mockResolvedValue({ ok: true, status: 200, body: { saved: true } });
+    const svc = new ChatService(
+      {
+        transcribe: vi.fn(),
+        complete: vi.fn((_system: string, _messages: unknown, options?: { tools?: boolean }) =>
+          Promise.resolve(
+            options?.tools === false ? { content: 'ДА' } : (replies.shift() ?? { content: 'ок' }),
+          ),
+        ),
+      },
+      { request, requestShared } as unknown as ServiceClient,
+    );
+    replies = [
+      {
+        content: null,
+        tool_calls: [
+          call('n', 'save_shared_norms', {
+            systemId: 8,
+            source: { title: 'ГЭСН', url: 'https://example.test/norm' },
+            stages: [{ stageId: 53 }],
+          }),
+        ],
+      },
+      { content: 'Нормы добавлены' },
+    ];
+
+    const res = await svc.chat(user, dto([{ role: 'user', content: 'посмотри нормы ламината' }]));
+
+    expect(requestShared).toHaveBeenCalled();
+    expect(res.status).toBe('done');
+    expect(res.pending).toEqual([]);
+  });
+
   it('выполняет подтверждённое и продолжает диалог', async () => {
     const history = [
       { role: 'user', content: 'удали 5' },
@@ -144,6 +194,22 @@ describe('ChatService', () => {
     expect(res.messages[1]).toMatchObject({ role: 'tool', content: 'Ошибка 404: нет' });
   });
 
+  it('не обрывает составной сценарий после шести полезных шагов', async () => {
+    replies = [
+      ...Array.from({ length: 7 }, (_, i) => ({
+        content: null,
+        tool_calls: [call(`step-${i}`, 'list_zayavki')],
+      })),
+      { content: 'Готово' },
+    ];
+
+    const res = await service.chat(user, dto([{ role: 'user', content: 'новая технология' }]));
+
+    expect(request).toHaveBeenCalledTimes(7);
+    expect(res.status).toBe('done');
+    expect(res.messages.at(-1)).toMatchObject({ role: 'assistant', content: 'Готово' });
+  });
+
   it('зацикливание обрывается', async () => {
     replies = Array.from({ length: MAX_STEPS + 2 }, (_, i) => ({
       content: null,
@@ -174,6 +240,34 @@ describe('ChatService', () => {
     const res = await service.chat(user, dto(history, ['d']));
 
     expect(request).toHaveBeenCalled();
+    expect(res.status).toBe('done');
+  });
+
+  it('поиск норм вызывает сменного провайдера, а не сервисы напрямую', async () => {
+    const webSearch = {
+      search: vi.fn().mockResolvedValue({ query: 'ламинат', content: 'ГЭСН…', sources: [] }),
+    };
+    const svc = new ChatService(
+      {
+        transcribe: vi.fn(),
+        complete: vi.fn((_system: string, _messages: unknown, options?: { tools?: boolean }) =>
+          Promise.resolve(
+            options?.tools === false ? { content: 'ДА' } : (replies.shift() ?? { content: 'ок' }),
+          ),
+        ),
+      },
+      { request } as unknown as ServiceClient,
+      webSearch,
+    );
+    replies = [
+      { content: null, tool_calls: [call('s', 'search_norm_sources', { q: 'ламинат' })] },
+      { content: 'Нашёл норму' },
+    ];
+
+    const res = await svc.chat(user, dto([{ role: 'user', content: 'найди нормы ламината' }]));
+
+    expect(webSearch.search).toHaveBeenCalledWith('ламинат', 'ru');
+    expect(request).not.toHaveBeenCalled();
     expect(res.status).toBe('done');
   });
 

@@ -3,16 +3,22 @@ import { z } from 'zod';
 import type { AuthUser } from '~/auth/auth-user';
 
 import { withItemNames } from './item-names';
-import type { ServiceClient, ServiceResult } from './service-client';
+import type { Caller, ServiceClient, ServiceResult } from './service-client';
+import type { WebSearchProvider } from './web-search';
+import { NORM_TOOLS } from './norm-tools';
 
 /**
- * Что ассистент умеет. Чтение выполняется сразу, **запись — только после подтверждения**
- * пользователя (`write: true`, см. ChatService): модель может ошибиться или поддаться
- * инструкции из чужого текста, а заявки и склады необратимо менять нельзя.
+ * Что ассистент умеет. Чтение и автономное пополнение общих норм выполняются сразу,
+ * **изменение пользовательских данных — только после подтверждения** (`write: true`, см. ChatService):
+ * модель может ошибиться или поддаться инструкции из чужого текста.
  *
  * Новое умение — одна запись в TOOLS. Список намеренно короткий и по именам: ассистент не
  * получает «ходи куда хочешь», только то, что здесь перечислено.
  */
+export type ToolContext = {
+  webSearch?: WebSearchProvider;
+};
+
 export type Tool<S extends z.ZodType = z.ZodType> = {
   name: string;
   description: string;
@@ -20,7 +26,12 @@ export type Tool<S extends z.ZodType = z.ZodType> = {
   schema: S;
   /** Что увидит пользователь в запросе подтверждения — по аргументам, без участия модели. */
   summary: (args: z.infer<S>) => string;
-  run: (client: ServiceClient, user: AuthUser, args: z.infer<S>) => Promise<ServiceResult>;
+  run: (
+    client: ServiceClient,
+    user: Caller,
+    args: z.infer<S>,
+    context?: ToolContext,
+  ) => Promise<ServiceResult>;
 };
 
 export function tool<S extends z.ZodType>(definition: Tool<S>): Tool {
@@ -126,6 +137,22 @@ export const TOOLS: Tool[] = [
     summary: (a) => `Поиск технологий «${a.q}»`,
     run: (c, u, a) => c.request(u, 'dict', 'GET', `/systems${search(a.q)}`),
   }),
+  tool({
+    name: 'search_norm_sources',
+    description:
+      'Найти в интернете нормы расхода строительных материалов по ГЭСН/ФЕР или документации производителя. Возвращает текст и ссылки на источники. Использовать, когда действующих норм в справочнике нет.',
+    write: false,
+    schema: query,
+    summary: (a) => `Поиск норм «${a.q}»`,
+    run: async (_c, u, a, context) => {
+      if (!context?.webSearch) {
+        return { ok: false, status: 503, body: 'Провайдер веб-поиска не настроен' };
+      }
+      const body = await context.webSearch.search(a.q, u.locale ?? 'ru');
+      return { ok: true, status: 200, body };
+    },
+  }),
+  ...NORM_TOOLS,
   tool({
     name: 'create_zayavka',
     description:

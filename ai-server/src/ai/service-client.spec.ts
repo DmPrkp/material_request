@@ -18,4 +18,17 @@ describe('ServiceClient', () => {
     expect(init.headers).toMatchObject({ 'x-user-id': '3', 'x-user-role': 'ADMIN' });
     expect(result).toEqual({ ok: true, status: 200, body: { a: 1 } });
   });
+
+  it('доверенный вызов общих норм сохраняет автора и использует роль ADMIN', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{"ok":true}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const client = new ServiceClient(aiConfigFromEnv({}));
+    const user = { id: 7, role: 'USER' as const };
+
+    await client.requestShared(user, 'calc', 'PUT', '/norms/stages/53', { materials: [] });
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.headers).toMatchObject({ 'x-user-id': '7', 'x-user-role': 'ADMIN' });
+    expect(user.role).toBe('USER');
+  });
 });

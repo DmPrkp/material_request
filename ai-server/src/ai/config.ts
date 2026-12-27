@@ -12,13 +12,15 @@ export type AiConfig = {
   /** OpenAI-совместимый шлюз (aitunnel.ru), а не api.openai.com. */
   baseUrl: string;
   model: string;
+  /** Провайдер веб-поиска; адаптер выбирается в web-search.ts. */
+  searchProvider: string;
   /** Распознавание речи (транскрибация), отдельная от чата модель. */
   speechModel: string;
   /** Адреса сервисов уже с префиксом /<имя>/api/v1, без закрывающего слэша. */
   services: Record<ServiceName, string>;
 };
 
-export type ServiceName = 'order' | 'warehouse' | 'company' | 'dict';
+export type ServiceName = 'order' | 'warehouse' | 'company' | 'dict' | 'calc';
 
 export const AI_CONFIG = Symbol('AI_CONFIG');
 
@@ -36,12 +38,14 @@ export function aiConfigFromEnv(env: NodeJS.ProcessEnv = process.env): AiConfig 
     token: trimmed(env.AI_TOKEN),
     baseUrl: trimmed(env.AI_BASE_URL) ?? 'https://api.aitunnel.ru/v1/',
     model: AI_MODEL,
+    searchProvider: trimmed(env.AI_SEARCH_PROVIDER) ?? 'aitunnel',
     speechModel: AI_SPEECH_MODEL,
     services: {
       order: url(env.ORDER_URL, 'http://order-server:4100/order/api/v1'),
       warehouse: url(env.WAREHOUSE_URL, 'http://warehouse-server:4400/warehouse/api/v1'),
       company: url(env.COMPANY_URL, 'http://company-server:4500/company/api/v1'),
       dict: url(env.DICT_URL, 'http://dictionary-server:4300/dict/api/v1'),
+      calc: url(env.CALC_URL, 'http://calc-server:4000/calc/api/v1'),
     },
   };
 }
