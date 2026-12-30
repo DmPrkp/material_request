@@ -2,6 +2,7 @@
    компонентов; :root перебивает html.ios / html.md из core.css по специфичности. */
 :root {
   --ion-font-family: "Russo One", sans-serif;
+  --ion-grid-padding: 0;
   --app-header-height: 56px;
   --desktop-menu-width: 280px;
   --icon-menu-width: 64px;
@@ -38,6 +39,10 @@ input,
 select,
 textarea {
   font-family: inherit;
+}
+
+ion-item {
+  --min-height: 32px;
 }
 
 /* Кнопки «Добавить …» на ion-button — под вид CutCornerBtn: тот же кегль (size="small"
