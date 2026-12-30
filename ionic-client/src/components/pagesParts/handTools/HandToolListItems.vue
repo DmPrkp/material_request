@@ -22,32 +22,28 @@
           </ion-col>
 
           <!-- Right side: adjusted consumption -->
-          <ion-col v-if="checkIsDisableToChange()" size="1" class="cell-center">
-            <ion-button
-              shape="round"
-              fill="outline"
-              color="medium"
-              @click="action(--tool.adjusted_consumption, tool)"
-            >
-              <ion-icon slot="icon-only" :icon="remove"></ion-icon>
-            </ion-button>
-          </ion-col>
+          <QtyButton
+            v-if="checkIsDisableToChange()"
+            :icon="remove"
+            @click="action(--tool.adjusted_consumption, tool)"
+          />
 
-          <ion-col :size="checkIsDisableToChange() ? 1 : 2" class="cell-center">
+          <ion-col
+            :size="checkIsDisableToChange() ? undefined : 2"
+            class="cell-center"
+          >
             {{ tool.adjusted_consumption }}
           </ion-col>
 
-          <ion-col v-if="checkIsDisableToChange()" size="1" class="cell-center">
-            <ion-button
-              shape="round"
-              fill="outline"
-              color="medium"
-              @click="action(++tool.adjusted_consumption, tool)"
-            >
-              <ion-icon slot="icon-only" :icon="add"></ion-icon>
-            </ion-button>
-          </ion-col>
-          <ion-col :size="checkIsDisableToChange() ? 1 : 2" class="cell-center">
+          <QtyButton
+            v-if="checkIsDisableToChange()"
+            :icon="add"
+            @click="action(++tool.adjusted_consumption, tool)"
+          />
+          <ion-col
+            :size="checkIsDisableToChange() ? undefined : 2"
+            class="cell-center"
+          >
             {{ $t("measure.pcs") }}
           </ion-col>
         </ion-row>
@@ -59,6 +55,7 @@
 <script setup lang="ts">
   import { ref } from "vue";
   import UnfilledMark from "@/components/ui/UnfilledMark.vue";
+  import QtyButton from "@/components/ui/QtyButton.vue";
   import { useParamLabel } from "@/components/pagesParts/catalog/paramLabel";
   import { MATERIAL_LIST_STATUS } from "@/constants";
   import { MergedHandTool } from "@/types/dto";
