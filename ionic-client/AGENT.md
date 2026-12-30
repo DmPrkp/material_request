@@ -69,7 +69,9 @@ Ionic + Vue 3, mobile first. Порт `5173`, префикс `/`.
 - Тема: класс `dark` + кука, применяется в `main.ts`. Тёмная `md` не задаёт `--ion-color-step-*` —
   такие компоненты чинятся точечно в `theme/variables.css`.
 - Шрифт Russo One с одним начертанием: `font-weight` не работает, наклон — `skewX`. Общие классы
-  (`add_btn`, `slanted`, `bulk-bar`, `auth-warning`) — в `theme/variables.css`, копий стилей не плодить.
+  (`add_btn`, `slanted`, `bulk-bar`, `auth-warning`, `form-card`, `form-result`) —
+  в `theme/variables.css`,
+  копий стилей не плодить.
 - В одной группе кнопки одинаковой ширины: либо все растянуты (`fullWidth` у `CutCornerBtn`),
   либо все имеют естественную ширину. Смешанное отображение не используем.
 - Стандартные размеры и отступы Ionic сначала оставляем унаследованными. Собственные значения

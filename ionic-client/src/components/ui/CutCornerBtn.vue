@@ -50,7 +50,7 @@
     --color: var(--ion-color-primary);
 
     font-size: 1rem;
-    padding: 0.4em 1.2em !important;
+    padding: 0.4em 1.2em;
     /* У Russo One одно начертание — 400. С 900 браузер дорисовал бы синтетический жирный. */
     font-weight: 400;
     border: none;
@@ -64,7 +64,6 @@
     box-shadow:
       0 0 0 200px inset var(--s, #0000),
       0 0 0 var(--border) inset var(--color);
-    /* background-color: var(--ion-color-medium); */
     clip-path: polygon(
       0 0,
       calc(100% - var(--slant)) 0,
@@ -91,9 +90,7 @@
   /* Ссылка — не кнопка: сама она строчная, подчёркнута и прижата к левому краю. */
   a.cut-corner {
     display: inline-block;
-    box-sizing: border-box;
     text-align: center;
-    text-decoration: none;
   }
 
   .cut-corner.full-width {

@@ -99,9 +99,7 @@
 
   a.plasma {
     display: inline-block;
-    box-sizing: border-box;
     text-align: center;
-    text-decoration: none;
   }
 
   .plasma.full-width {

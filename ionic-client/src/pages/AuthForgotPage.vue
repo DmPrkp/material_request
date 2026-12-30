@@ -1,14 +1,14 @@
 <template>
   <ion-page>
     <ion-content class="ion-padding">
-      <ion-card>
+      <ion-card class="form-card">
         <ion-card-header>
           <ion-card-title>{{ $t("pages.auth.forgot_title") }}</ion-card-title>
         </ion-card-header>
         <ion-card-content>
           <template v-if="sent">
             <ion-text>
-              <p class="result-text">{{ $t("pages.auth.forgot_sent") }}</p>
+              <p class="form-result">{{ $t("pages.auth.forgot_sent") }}</p>
             </ion-text>
             <CutCornerBtn expand="block" fullWidth @click="goToAuth">
               {{ $t("pages.auth.login_action") }}
@@ -106,16 +106,6 @@
 </script>
 
 <style scoped>
-  ion-card {
-    max-width: 480px;
-    margin: 40px auto;
-  }
-
-  /* Иначе кнопка прилипает к тексту: у <p> внутри ion-text свои поля схлопываются. */
-  .result-text {
-    margin: 0 0 18px;
-  }
-
   .lead {
     margin: 0 0 8px;
   }

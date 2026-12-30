@@ -3,14 +3,7 @@
     <ion-header :translucent="true" color="medium">
       <ion-toolbar>
         <router-link :to="getLocalizedRoute('main')">
-          <ion-title
-            class="main_title"
-            style="
-              /* font-style: italic; */
-              /* font-weight: 100; */
-              font-size: 1.5em;
-            "
-          >
+          <ion-title class="main_title">
             {{ "zayávka" }}
           </ion-title>
         </router-link>
@@ -140,8 +133,7 @@
   @import "@/assets/css/main.css";
 
   .main_title {
-    /* color: var(--main-red); */
-    font-weight: 1000;
+    font-size: 1.5em;
   }
 
   .main_content {

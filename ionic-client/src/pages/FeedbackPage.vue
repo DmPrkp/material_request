@@ -1,7 +1,7 @@
 <template>
   <ion-page>
     <ion-content class="ion-padding">
-      <ion-card>
+      <ion-card class="form-card">
         <ion-card-header>
           <ion-card-title>{{ $t("pages.feedback.title") }}</ion-card-title>
         </ion-card-header>
@@ -12,11 +12,9 @@
             <ion-text>
               <p class="lead">{{ $t("pages.feedback.guest_lead") }}</p>
             </ion-text>
-            <a
-              class="mail"
-              :href="`mailto:${SUPPORT_EMAIL}`"
-              >{{ SUPPORT_EMAIL }}</a
-            >
+            <a class="mail" :href="`mailto:${SUPPORT_EMAIL}`">{{
+              SUPPORT_EMAIL
+            }}</a>
             <ion-text color="medium">
               <p class="hint">{{ $t("pages.feedback.guest_hint") }}</p>
             </ion-text>
@@ -26,19 +24,12 @@
             <ion-text>
               <p class="lead">{{ $t("pages.feedback.sent") }}</p>
             </ion-text>
-            <CutCornerBtn
-              expand="block"
-              fullWidth
-              @click="again"
-            >
+            <CutCornerBtn expand="block" fullWidth @click="again">
               {{ $t("pages.feedback.sent_more") }}
             </CutCornerBtn>
           </template>
 
-          <form
-            v-else
-            @submit.prevent="handleSubmit"
-          >
+          <form v-else @submit.prevent="handleSubmit">
             <ion-segment v-model="topic">
               <ion-segment-button value="bug">
                 {{ $t("pages.feedback.topic_bug") }}
@@ -65,10 +56,7 @@
               </ion-item>
             </ion-list>
 
-            <ion-text
-              v-if="errorMessage"
-              color="danger"
-            >
+            <ion-text v-if="errorMessage" color="danger">
               <p class="hint">{{ errorMessage }}</p>
             </ion-text>
 
@@ -78,10 +66,7 @@
               fullWidth
               :disabled="isSubmitting"
             >
-              <ion-spinner
-                v-if="isSubmitting"
-                name="dots"
-              />
+              <ion-spinner v-if="isSubmitting" name="dots" />
               <span v-else>{{ $t("pages.feedback.send") }}</span>
             </CutCornerBtn>
           </form>
@@ -147,11 +132,6 @@
 </script>
 
 <style scoped>
-  ion-card {
-    max-width: 480px;
-    margin: 40px auto;
-  }
-
   .lead {
     margin: 0 0 12px;
   }

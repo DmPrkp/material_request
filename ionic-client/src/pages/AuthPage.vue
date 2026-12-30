@@ -1,7 +1,7 @@
 <template>
   <ion-page>
     <ion-content class="ion-padding">
-      <ion-card>
+      <ion-card class="form-card">
         <ion-card-header>
           <ion-card-title>{{ title }}</ion-card-title>
         </ion-card-header>
@@ -137,11 +137,6 @@
 </script>
 
 <style scoped>
-  ion-card {
-    max-width: 480px;
-    margin: 40px auto;
-  }
-
   .yandex-callback {
     text-align: center;
   }

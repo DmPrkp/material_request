@@ -206,9 +206,3 @@
     return props.material.id ? "edit" : "add";
   }
 </script>
-
-<style scoped>
-  .label-text-wrapper.sc-ion-input-md {
-    max-width: 400px;
-  }
-</style>

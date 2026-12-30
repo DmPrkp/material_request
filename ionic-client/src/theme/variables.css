@@ -22,6 +22,16 @@ ion-title h1 {
   font-size: inherit;
 }
 
+ion-card.form-card {
+  max-width: 480px;
+  margin: 40px auto;
+}
+
+/* Иначе кнопка прилипает к тексту: у <p> внутри ion-text свои поля схлопываются. */
+.form-result {
+  margin: 0 0 18px;
+}
+
 /* Нативные контролы шрифт не наследуют, а normalize Ionic этого не исправляет. */
 button,
 input,
@@ -116,21 +126,20 @@ ion-col.cell-name {
 
 :root {
   /* Primary */
-  /* --ion-color-primary: #333333; Dark Gray */
   --ion-color-primary: var(--red);
-  --ion-color-primary-rgb: 51, 51, 51; /* Dark Gray RGB */
-  --ion-color-primary-contrast: #f5f5f5; /* Very Light Gray */
-  --ion-color-primary-contrast-rgb: 245, 245, 245; /* Very Light Gray RGB */
-  --ion-color-primary-shade: #1a1a1a; /* Darker Gray */
-  --ion-color-primary-tint: #4d4d4d; /* Lighter Dark Gray */
+  --ion-color-primary-rgb: 208, 31, 16;
+  --ion-color-primary-contrast: #f5f5f5;
+  --ion-color-primary-contrast-rgb: 245, 245, 245;
+  --ion-color-primary-shade: #b71b0e;
+  --ion-color-primary-tint: #d53728;
 
   /* Secondary */
   --ion-color-secondary: var(--blue);
-  --ion-color-secondary-rgb: 61, 194, 255;
+  --ion-color-secondary-rgb: 44, 82, 179;
   --ion-color-secondary-contrast: #ffffff;
   --ion-color-secondary-contrast-rgb: 255, 255, 255;
-  --ion-color-secondary-shade: var(--blue);
-  --ion-color-secondary-tint: var(--blue);
+  --ion-color-secondary-shade: #27489e;
+  --ion-color-secondary-tint: #4163bb;
 
   /* Tertiary */
   --ion-color-tertiary: #5260ff;
@@ -174,11 +183,11 @@ ion-col.cell-name {
 
   /* Medium */
   --ion-color-medium: var(--grey);
-  --ion-color-medium-rgb: 146, 148, 156;
+  --ion-color-medium-rgb: 182, 186, 199;
   --ion-color-medium-contrast: #ffffff;
   --ion-color-medium-contrast-rgb: 255, 255, 255;
-  --ion-color-medium-shade: var(--grey);
-  --ion-color-medium-tint: #9d9fa6;
+  --ion-color-medium-shade: #a0a4af;
+  --ion-color-medium-tint: #bdc1cd;
 
   /* Light */
   --ion-color-light: #f4f5f8;
@@ -191,7 +200,6 @@ ion-col.cell-name {
   /* Background & Text Colors */
   --ion-background-color: #ffffff;
   --ion-text-color: #000000;
-  --ion-toolbar-background: var(--main-secondary);
 }
 
 /*
@@ -205,18 +213,18 @@ ion-col.cell-name {
 
 body.dark {
   --ion-color-primary: var(--light-green);
-  --ion-color-primary-rgb: 112, 112, 112;
+  --ion-color-primary-rgb: 65, 187, 66;
   --ion-color-primary-contrast: #e0e0e0;
   --ion-color-primary-contrast-rgb: 224, 224, 224;
-  --ion-color-primary-shade: var(--light-green);
-  --ion-color-primary-tint: #b0b0b0;
+  --ion-color-primary-shade: #39a53a;
+  --ion-color-primary-tint: #54c255;
 
   --ion-color-secondary: var(--orange-01);
-  --ion-color-secondary-rgb: 80, 200, 255;
+  --ion-color-secondary-rgb: 232, 121, 12;
   --ion-color-secondary-contrast: #ffffff;
   --ion-color-secondary-contrast-rgb: 255, 255, 255;
-  --ion-color-secondary-shade: var(--orange-01);
-  --ion-color-secondary-tint: #62ceff;
+  --ion-color-secondary-shade: #cc6a0b;
+  --ion-color-secondary-tint: #ea8724;
 
   --ion-color-tertiary: #6a64ff;
   --ion-color-tertiary-rgb: 106, 100, 255;
@@ -255,11 +263,11 @@ body.dark {
   --ion-color-dark-tint: #dcdae5;
 
   --ion-color-medium: var(--mid-purple);
-  --ion-color-medium-rgb: 152, 154, 162;
+  --ion-color-medium-rgb: 58, 42, 77;
   --ion-color-medium-contrast: #000000;
   --ion-color-medium-contrast-rgb: 0, 0, 0;
-  --ion-color-medium-shade: var(--mid-purple);
-  --ion-color-medium-tint: #a2a4ab;
+  --ion-color-medium-shade: #332544;
+  --ion-color-medium-tint: #4e3a60;
 
   --ion-color-light: #222428;
   --ion-color-light-rgb: 34, 36, 40;
@@ -281,8 +289,8 @@ body.dark {
 
 /*
  * Поиск в md берёт цвет текста из --ion-color-step-850, а иконки — из
- * --ion-color-step-600. Шаговые цвета ниже заданы только для .ios/.material,
- * а приложение работает в md, поэтому срабатывали светлые запасные (#262626):
+ * --ion-color-step-600. Шаговые цвета ниже заданы только для .ios, поэтому в md
+ * срабатывали светлые запасные (#262626):
  * и подсказка, и сам набранный текст сливались с фиолетовым фоном.
  */
 body.dark ion-searchbar {
@@ -373,36 +381,6 @@ body.dark ion-alert.operation-popup .alert-message {
 .ios body.dark {
   --ion-background-color: #000000;
   --ion-background-color-rgb: 0, 0, 0;
-  --ion-text-color: #d8d6e2;
-  --ion-text-color-rgb: 216, 214, 226;
-
-  --ion-color-step-50: #0d0d0d;
-  --ion-color-step-100: #1a1a1a;
-  --ion-color-step-150: #262626;
-  --ion-color-step-200: #333333;
-  --ion-color-step-250: #404040;
-  --ion-color-step-300: #4d4d4d;
-  --ion-color-step-350: #595959;
-  --ion-color-step-400: #666666;
-  --ion-color-step-450: #737373;
-  --ion-color-step-500: #808080;
-  --ion-color-step-550: #8c8c8c;
-  --ion-color-step-600: #999999;
-  --ion-color-step-650: #a6a6a6;
-  --ion-color-step-700: #b3b3b3;
-  --ion-color-step-750: #bfbfbf;
-  --ion-color-step-800: #cccccc;
-  --ion-color-step-850: #d9d9d9;
-  --ion-color-step-900: #e6e6e6;
-  --ion-color-step-950: #f2f2f2;
-}
-
-/* Material Dark Theme */
-.material body.dark {
-  --ion-background-color: #303030;
-  --ion-background-color-rgb: 48, 48, 48;
-  --ion-text-color: #d8d6e2;
-  --ion-text-color-rgb: 216, 214, 226;
 
   --ion-color-step-50: #0d0d0d;
   --ion-color-step-100: #1a1a1a;

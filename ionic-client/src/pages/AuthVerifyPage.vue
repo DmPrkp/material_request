@@ -1,7 +1,7 @@
 <template>
   <ion-page>
     <ion-content class="ion-padding">
-      <ion-card>
+      <ion-card class="form-card">
         <ion-card-header>
           <ion-card-title>{{ $t("pages.auth.verify_title") }}</ion-card-title>
         </ion-card-header>
@@ -12,7 +12,7 @@
 
           <template v-else>
             <ion-text :color="state === 'done' ? undefined : 'danger'">
-              <p class="result-text">{{ message }}</p>
+              <p class="form-result">{{ message }}</p>
             </ion-text>
 
             <CutCornerBtn expand="block" fullWidth @click="goOn">
@@ -87,16 +87,6 @@
 </script>
 
 <style scoped>
-  ion-card {
-    max-width: 480px;
-    margin: 40px auto;
-  }
-
-  /* Иначе кнопка прилипает к тексту: у <p> внутри ion-text свои поля схлопываются. */
-  .result-text {
-    margin: 0 0 18px;
-  }
-
   .centered {
     display: flex;
     justify-content: center;
