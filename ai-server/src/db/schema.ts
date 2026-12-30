@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { bigint, index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigint, boolean, index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import type { ChatMessage, PendingAction, ToolCall } from '~/ai/chat.dto';
 
@@ -9,6 +9,7 @@ export const assistantConversations = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     userId: integer('user_id').notNull(),
     title: text('title').notNull().default(''),
+    deleted: boolean('deleted').notNull().default(false),
     pending: jsonb('pending')
       .$type<PendingAction[]>()
       .notNull()

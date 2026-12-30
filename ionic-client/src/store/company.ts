@@ -86,7 +86,7 @@ export const useCompanyStore = defineStore("currentCompany", {
       write(byUser);
     },
 
-    /** Новая компания сразу становится текущей: её и заводят, чтобы в ней работать. */
+    /** Созданная или выбранная для присоединения компания сразу становится текущей. */
     add(company: Company) {
       this.companies = [...this.companies, company];
       this.setCurrent(company.id);

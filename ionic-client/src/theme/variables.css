@@ -2,6 +2,9 @@
    компонентов; :root перебивает html.ios / html.md из core.css по специфичности. */
 :root {
   --ion-font-family: "Russo One", sans-serif;
+  --app-header-height: 56px;
+  --desktop-menu-width: 280px;
+  --icon-menu-width: 64px;
 }
 
 /* У Russo One одно начертание — 400. Всё, что просит жирный (заголовки Ionic,
@@ -327,12 +330,43 @@ body.dark ion-action-sheet {
 body.dark ion-alert .alert-radio-label,
 body.dark ion-alert .alert-checkbox-label,
 body.dark ion-alert [aria-checked="true"].alert-radio-button .alert-radio-label,
-body.dark ion-alert [aria-checked="true"].alert-checkbox-button .alert-checkbox-label {
+body.dark
+  ion-alert
+  [aria-checked="true"].alert-checkbox-button
+  .alert-checkbox-label {
   color: var(--ion-text-color);
 }
 
 body.dark ion-alert .alert-radio-icon {
   border-color: rgba(var(--ion-text-color-rgb, 255, 255, 255), 0.5);
+}
+
+/*
+ * Окно итога операции (plugins/popup.ts): штатный ion-alert, но заголовок и
+ * кнопка красятся по смыслу — зелёный успех, красная ошибка. Классы ставит
+ * alertController на сам ion-alert, поэтому селекторы глобальные.
+ */
+ion-alert.operation-popup--success {
+  --operation-popup-color: var(--ion-color-success);
+}
+
+ion-alert.operation-popup--error {
+  --operation-popup-color: var(--ion-color-danger);
+}
+
+ion-alert.operation-popup .alert-wrapper {
+  border-top: 4px solid var(--operation-popup-color);
+}
+
+ion-alert.operation-popup .alert-title,
+ion-alert.operation-popup .alert-button {
+  color: var(--operation-popup-color);
+}
+
+/* В md-тёмной теме --ion-color-step-550 не задан, и текст сообщения брался
+   бы тёмно-серым запасным значением — на фиолетовом фоне его не прочесть. */
+body.dark ion-alert.operation-popup .alert-message {
+  color: var(--ion-text-color);
 }
 
 /* iOS Dark Theme */

@@ -26,6 +26,7 @@ interface AssistantState {
   conversations: AssistantConversation[];
   activeId: string | null;
   loadingId: string | null;
+  deletingId: string | null;
   loadingList: boolean;
   loadError: AssistantError | null;
   generation: number;
@@ -58,6 +59,7 @@ export const useAssistantStore = defineStore("assistant", {
     conversations: [],
     activeId: null,
     loadingId: null,
+    deletingId: null,
     loadingList: false,
     loadError: null,
     generation: 0,
@@ -70,6 +72,7 @@ export const useAssistantStore = defineStore("assistant", {
     loading: (state) => state.loadingId === state.activeId,
     busy: (state) =>
       state.loadingId !== null ||
+      state.deletingId !== null ||
       state.loadingList ||
       state.conversations.find(
         (conversation) => conversation.id === state.activeId,
@@ -205,6 +208,38 @@ export const useAssistantStore = defineStore("assistant", {
         await this.loadMessages(id);
       }
     },
+    async deleteConversation(id: string): Promise<boolean> {
+      if (this.deletingId || this.loadingId) return false;
+      const generation = this.generation;
+      const conversation = this.conversations.find((item) => item.id === id);
+      if (!conversation) return false;
+
+      this.deletingId = id;
+      conversation.error = null;
+      try {
+        const deleted = await AssistantModel.deleteConversation(id);
+        if (!deleted.deleted) throw new Error("Сервер не подтвердил удаление");
+        if (generation !== this.generation) return true;
+
+        const index = this.conversations.findIndex(
+          (item) => item.id === deleted.id,
+        );
+        if (index >= 0) this.conversations.splice(index, 1);
+        if (this.activeId === deleted.id) {
+          this.activeId = this.conversations[0]?.id ?? null;
+          if (this.activeId) await this.loadMessages(this.activeId);
+          else await this.createConversation();
+        }
+        return true;
+      } catch (error) {
+        if (generation === this.generation) {
+          conversation.error = errorKind(error);
+        }
+        return false;
+      } finally {
+        if (generation === this.generation) this.deletingId = null;
+      }
+    },
     /** false — не отправилось, текст вернуть в поле ввода. */
     async send(text: string): Promise<boolean> {
       const content = text.trim();
@@ -257,6 +292,7 @@ export const useAssistantStore = defineStore("assistant", {
       this.conversations = [];
       this.activeId = null;
       this.loadingId = null;
+      this.deletingId = null;
       this.loadingList = false;
       this.loadError = null;
     },

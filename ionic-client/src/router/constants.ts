@@ -280,6 +280,7 @@ const NOINDEX_ROUTES = new Set([
   "on-hand",
   "warehouse",
   "companies",
+  "notifications",
   "ai_halper",
   "settings",
   "auth",

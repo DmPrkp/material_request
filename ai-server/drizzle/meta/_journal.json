@@ -8,6 +8,13 @@
       "when": 1798041317152,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798468012585,
+      "tag": "0001_soft_delete_conversations",
+      "breakpoints": true
     }
   ]
 }

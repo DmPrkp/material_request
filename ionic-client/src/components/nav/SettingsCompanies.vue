@@ -49,10 +49,19 @@
     </ion-list>
 
     <div class="buttons">
-      <CutCornerBtn @click="createCompany">
+      <CutCornerBtn full-width @click="createCompany">
         {{ $t("pages.settings.companies.create") }}
       </CutCornerBtn>
+      <CutCornerBtn full-width @click="joinOpen = true">
+        {{ $t("pages.settings.companies.join") }}
+      </CutCornerBtn>
     </div>
+
+    <CompanyJoinModal
+      :is-open="joinOpen"
+      @close="joinOpen = false"
+      @joined="store.add"
+    />
   </div>
 </template>
 
@@ -74,6 +83,7 @@
   import { computed, onMounted, ref } from "vue";
   import { useI18n } from "vue-i18n";
   import CutCornerBtn from "@/components/ui/CutCornerBtn.vue";
+  import CompanyJoinModal from "@/components/nav/CompanyJoinModal.vue";
   import CompanyModel from "@/models/CompanyModel";
   import { useAuthStore } from "@/store/auth";
   import { useCompanyStore } from "@/store/company";
@@ -83,6 +93,7 @@
   const { t } = useI18n();
   const authStore = useAuthStore();
   const store = useCompanyStore();
+  const joinOpen = ref(false);
 
   const loaded = ref<"loading" | "done" | "error">("loading");
 
@@ -153,7 +164,7 @@
       store.add(created);
       loaded.value = "done";
     } catch (error) {
-      console.error("Не удалось добавить компанию", error);
+      console.error("Не удалось создать компанию", error);
       const alert = await alertController.create({
         message: t("pages.settings.companies.create_error"),
         buttons: [t("ui.buttons.close")],

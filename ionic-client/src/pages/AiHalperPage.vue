@@ -8,21 +8,24 @@
         :aria-label="$t('pages.assistant.hide_topics')"
         @click="topicsOpen = false"
       />
-      <aside v-if="topicsOpen" class="topics_panel">
+      <aside v-if="topicsOpen || isDesktop" class="topics_panel">
         <AssistantTopics
           :conversations="store.conversations"
           :active-id="store.activeId"
           :loading-id="store.loadingId"
+          :deleting-id="store.deletingId"
+          :closable="!isDesktop"
           @create="createConversation"
           @select="selectConversation"
-          @close="topicsOpen = false"
+          @delete="deleteConversation"
+          @close="closeTopics"
         />
       </aside>
 
       <section class="chat_panel">
         <header class="chat_header">
           <ion-button
-            v-if="!topicsOpen"
+            v-if="!topicsOpen && !isDesktop"
             fill="clear"
             shape="round"
             :aria-label="$t('pages.assistant.show_topics')"
@@ -238,24 +241,23 @@
   import { useAssistantStore } from "@/store/assistant";
   import { useAuthStore } from "@/store/auth";
   import { useVoiceInput } from "@/mixins/useVoiceInput";
+  import { useDesktopViewport } from "@/mixins/useDesktopViewport";
+  import { showErrorPopup, showSuccessPopup } from "@/plugins/popup";
 
   const store = useAssistantStore();
   const authStore = useAuthStore();
   const router = useRouter();
   const route = useRoute();
 
-  const desktopQuery = window.matchMedia("(min-width: 1024px)");
-  const isDesktop = ref(desktopQuery.matches);
-  const topicsOpen = ref(desktopQuery.matches);
+  const isDesktop = useDesktopViewport();
+  const topicsOpen = ref(isDesktop.value);
+  watch(isDesktop, (desktop) => {
+    topicsOpen.value = desktop;
+  });
 
-  function onDesktopChange(event: MediaQueryListEvent) {
-    isDesktop.value = event.matches;
-    topicsOpen.value = event.matches;
+  function closeTopics() {
+    if (!isDesktop.value) topicsOpen.value = false;
   }
-  desktopQuery.addEventListener("change", onDesktopChange);
-  onBeforeUnmount(() =>
-    desktopQuery.removeEventListener("change", onDesktopChange),
-  );
 
   async function createConversation() {
     await store.createConversation();
@@ -265,6 +267,16 @@
   async function selectConversation(id: string) {
     await store.selectConversation(id);
     if (!isDesktop.value) topicsOpen.value = false;
+  }
+
+  async function deleteConversation(id: string) {
+    const deleted = await store.deleteConversation(id);
+    if (!deleted) {
+      await showErrorPopup(t("pages.assistant.delete_error"));
+      return;
+    }
+    if (!isDesktop.value) topicsOpen.value = false;
+    await showSuccessPopup(t("pages.assistant.deleted"));
   }
 
   const draft = ref("");
@@ -302,7 +314,7 @@
       !voice.busy.value,
   );
 
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   // Распознанное дописываем к набранному: человек мог начать печатать и продолжить голосом.
   const voice = useVoiceInput(
     () => (locale.value === "en" ? "en" : "ru"),

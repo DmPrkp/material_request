@@ -8,6 +8,7 @@
     "calculator": "Calculator",
     "warehouses": "Warehouses",
     "companies": "Companies",
+    "notifications": "Notifications",
     "settings": "Settings",
     "assistant": "Assistant",
     "feedback": "Feedback"
@@ -58,6 +59,10 @@
       "voltage": "Voltage",
       "size": "Size",
       "section": "Section"
+    },
+    "popup": {
+      "success": "Done",
+      "error": "Error"
     },
     "locales": {
       "ru": "Русский",
@@ -190,6 +195,22 @@
       "reset_bad_link": "The link is invalid or expired. Ask for a new one on the recovery page.",
       "server_unavailable": "The server is unavailable. Try again later."
     },
+    "notifications": {
+      "title": "Notifications",
+      "empty": "No notifications yet",
+      "push": {
+        "sign_in": "Sign in to enable notifications on this device",
+        "sign_in_action": "Sign in",
+        "enable": "Enable notifications",
+        "disable": "Disable on this device",
+        "enabled": "Notifications are enabled on this device",
+        "disabled": "Notifications are disabled on this device",
+        "denied": "Permission is blocked. Allow notifications in your browser settings.",
+        "unsupported": "This browser does not support push notifications",
+        "install": "On iPhone, add Zayávka to the Home Screen first, then open it from the icon.",
+        "error": "Could not change the setting. Please try again."
+      }
+    },
     "settings": {
       "title": "Profile",
       "email": "Email",
@@ -205,14 +226,23 @@
       "language": "Language",
       "theme": "Dark theme",
       "menu": "Menu",
+      "menu_icons": "Collapse the menu to icons",
+      "menu_icons_hint": "On phones and tablets; the menu stays open on computers",
       "details": "Warehouse details",
       "companies": {
         "title": "Companies",
-        "create": "add company",
+        "create": "create company",
+        "join": "join an existing company",
+        "join_action": "Join",
+        "joining": "Joining…",
+        "join_error": "Failed to join the company",
+        "search_placeholder": "Search by name",
+        "search_empty": "No companies found",
+        "search_error": "Failed to load the company list",
         "name": "Company name",
         "empty": "You are not a member of any company yet",
         "load_error": "Failed to load companies",
-        "create_error": "Failed to add company",
+        "create_error": "Failed to create company",
         "roles": {
           "own": "owner",
           "manage": "manager",
@@ -236,6 +266,9 @@
       "confirm_title": "Confirm the action",
       "confirm": "Confirm",
       "reject": "Reject",
+      "delete_topic": "Delete chat",
+      "deleted": "Chat deleted",
+      "delete_error": "Couldn't delete chat. Please try again.",
       "details": "Details",
       "thinking": "Thinking…",
       "clear": "New chat",

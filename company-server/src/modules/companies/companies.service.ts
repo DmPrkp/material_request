@@ -6,7 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, count, eq, ilike, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, isNull, sql, type SQL } from 'drizzle-orm';
 
 import type { AuthUser } from '~/auth/auth-user';
 import { type ListQuery, type Page, toPage } from '~/common/pagination';
@@ -61,6 +61,29 @@ export class CompaniesService {
     return toPage(items, Number(totals?.value ?? 0), query);
   }
 
+  async available(query: ListQuery, user: AuthUser): Promise<Page<CompanyView>> {
+    const membership = and(eq(companyMembers.companyId, companies.id), eq(companyMembers.userId, user.id));
+    const where = and(isNull(companyMembers.userId), searchFilter(query.q));
+
+    const [rows, [totals]] = await Promise.all([
+      this.db
+        .select({ company: companies })
+        .from(companies)
+        .leftJoin(companyMembers, membership)
+        .where(where)
+        .orderBy(asc(companies.name), asc(companies.id))
+        .limit(query.limit)
+        .offset((query.page - 1) * query.limit),
+      this.db.select({ value: count() }).from(companies).leftJoin(companyMembers, membership).where(where),
+    ]);
+
+    return toPage(
+      rows.map(({ company }) => ({ ...company, roles: [] })),
+      Number(totals?.value ?? 0),
+      query,
+    );
+  }
+
   async byId(id: number, user: AuthUser): Promise<CompanyView> {
     const { company, actor } = await this.visible(this.db, id, user);
     return { ...company, roles: [...actor.roles] };
@@ -72,6 +95,23 @@ export class CompaniesService {
       const [company] = await tx.insert(companies).values(dto).returning();
       await tx.insert(companyMembers).values({ companyId: company.id, userId: user.id, roles: ['own'] });
       return { ...company, roles: ['own'] };
+    });
+  }
+
+  async join(id: number, user: AuthUser): Promise<CompanyView> {
+    return this.db.transaction(async (tx) => {
+      const query = tx.select().from(companies).where(eq(companies.id, id)).limit(1);
+      const [company] = await query.for('update');
+      if (!company) throw notFound(id);
+
+      const [member] = await tx
+        .insert(companyMembers)
+        .values({ companyId: id, userId: user.id, roles: ['review'] })
+        .onConflictDoNothing()
+        .returning();
+      if (!member) throw new ConflictException(`Вы уже участник компании ${id}`);
+
+      return { ...company, roles: ['review'] };
     });
   }
 

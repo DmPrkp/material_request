@@ -64,6 +64,8 @@ import { useAuthStore } from "./store/auth";
 import { AUTH_ENABLED } from "./constants/auth";
 import { claimAnonymous } from "./models/zayavka/claimAnonymous";
 import { head } from "./plugins/head";
+import { syncPushSubscription } from "./plugins/pushNotifications";
+import { useNotificationStore } from "./store/notifications";
 
 const pinia = createPinia();
 // Тема не привязана к странице настроек: применяем до монтирования.
@@ -76,18 +78,39 @@ AuthModel.setBaseUrl(
     defaultBaseUrl,
 );
 const authStore = useAuthStore(pinia);
+const notificationStore = useNotificationStore(pinia);
 // Сессию из localStorage поднимаем и при выключенном флаге: он отключает только
 // проверку в гварде, а значок «не авторизован» в шапке должен видеть реальный вход.
 authStore.initialize();
 if (authStore.isAuthenticated) {
   authStore.fetchProfile().catch(() => undefined);
 }
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", (event) => {
+    if (event.data?.type === "notification-received") {
+      void notificationStore.load();
+    }
+  });
+}
+
+function currentLocale(): "ru" | "en" {
+  return i18n.global.locale.value === "en" ? "en" : "ru";
+}
+
 // Заявки, заведённые без входа, на сервере ничьи — после входа забираем их себе
 // по ключам из браузера. immediate: ключи могли остаться и у того, кто уже вошёл.
 watch(
   () => authStore.token,
   (token) => {
-    if (token) void claimAnonymous();
+    if (!token) {
+      notificationStore.reset();
+      return;
+    }
+    void claimAnonymous();
+    void notificationStore.load();
+    void syncPushSubscription(currentLocale()).catch((error) => {
+      console.error("Не удалось синхронизировать push-подписку", error);
+    });
   },
   { immediate: true },
 );

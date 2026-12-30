@@ -9,13 +9,14 @@
       <ion-list>
         <LocaleSwitch />
         <ThemeSwitch />
+        <MenuModeSwitch />
       </ion-list>
     </ion-content>
   </ion-page>
 </template>
 
 <script lang="ts" setup>
-  /** Раздел настроек: язык и тема. Открывается из бокового меню, адрес — /settings. */
+  /** Раздел настроек: язык, тема и поведение меню на телефоне и планшете. */
   import {
     IonContent,
     IonItemDivider,
@@ -25,4 +26,5 @@
   } from "@ionic/vue";
   import LocaleSwitch from "@/components/logicalSwitchers/LocaleSwitch.vue";
   import ThemeSwitch from "@/components/logicalSwitchers/ThemeSwitch.vue";
+  import MenuModeSwitch from "@/components/logicalSwitchers/MenuModeSwitch.vue";
 </script>

@@ -2,6 +2,7 @@
   <div class="topics_head">
     <h2>{{ $t("pages.assistant.topics") }}</h2>
     <ion-button
+      v-if="closable"
       fill="clear"
       shape="round"
       :aria-label="$t('pages.assistant.hide_topics')"
@@ -43,6 +44,22 @@
         :icon="alertCircleOutline"
         :aria-label="$t('pages.assistant.confirm_title')"
       />
+      <ion-button
+        class="delete_topic"
+        slot="end"
+        fill="clear"
+        size="small"
+        color="danger"
+        :disabled="
+          deletingId === conversation.id || loadingId === conversation.id
+        "
+        :aria-label="$t('pages.assistant.delete_topic')"
+        :title="$t('pages.assistant.delete_topic')"
+        @click.stop="emit('delete', conversation.id)"
+      >
+        <ion-spinner v-if="deletingId === conversation.id" name="dots" />
+        <ion-icon v-else slot="icon-only" :icon="trashOutline" />
+      </ion-button>
     </ion-item>
   </ion-list>
 </template>
@@ -53,18 +70,25 @@
     alertCircleOutline,
     chatbubbleEllipsesOutline,
     chevronBackOutline,
+    trashOutline,
   } from "ionicons/icons";
   import type { AssistantConversation } from "@/store/assistant";
 
-  defineProps<{
-    conversations: AssistantConversation[];
-    activeId: string | null;
-    loadingId: string | null;
-  }>();
+  withDefaults(
+    defineProps<{
+      conversations: AssistantConversation[];
+      activeId: string | null;
+      loadingId: string | null;
+      deletingId: string | null;
+      closable?: boolean;
+    }>(),
+    { closable: true },
+  );
 
   const emit = defineEmits<{
     create: [];
     select: [id: string];
+    delete: [id: string];
     close: [];
   }>();
 </script>
@@ -112,5 +136,11 @@
 
   ion-item ion-spinner {
     width: 24px;
+  }
+
+  .delete_topic {
+    margin: 0;
+    --padding-start: 4px;
+    --padding-end: 4px;
   }
 </style>

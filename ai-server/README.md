@@ -18,7 +18,9 @@ Compose задаёт `POSTGRES_DB=ai`.
 Все маршруты требуют вход; пользователь определяется по `X-User-Id` от nginx.
 
 - `POST /ai/api/v1/conversations` — создать пустую тему.
-- `GET /ai/api/v1/conversations` — свои темы с `pending`, без истории.
+- `GET /ai/api/v1/conversations` — свои неудалённые темы с `pending`, без истории.
+- `DELETE /ai/api/v1/conversations/:id` — мягкое удаление: выставляет `deleted=true` и возвращает тему
+  с этим признаком; сообщения остаются в базе, но список, история и чат темы закрываются.
 - `GET /ai/api/v1/conversations/:id/messages?before=&limit=` — последние 20 сообщений либо страница перед
   `before`; максимальный `limit` — 50. Ответ `{ items, nextBefore }`, сообщения идут в хронологии.
 - `POST /ai/api/v1/conversations/:id/chat` — новый ход:

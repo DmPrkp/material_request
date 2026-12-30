@@ -208,14 +208,14 @@ export default class BaseModel {
     return await response.json();
   }
 
-  /** DELETE: словарь по умолчанию архивирует, ответ всё равно разбирать незачем. */
-  static async delete({
+  /** DELETE: одни ручки отвечают 204, другие возвращают удалённый объект. */
+  static async delete<R = void>({
     params,
     opts,
   }: {
     params: string;
     opts?: RequestInit;
-  }): Promise<void> {
+  }): Promise<R> {
     const options = Object.assign({ method: "DELETE" }, this.baseOpts, opts);
     const response = await fetch(this.buildUrl(params), options);
 
@@ -223,6 +223,8 @@ export default class BaseModel {
       this.notifyUnauthorized(response.status);
       throw new HttpError(response.status, response.statusText);
     }
+    const text = await response.text();
+    return (text ? JSON.parse(text) : undefined) as R;
   }
 
   static async downloadFile({

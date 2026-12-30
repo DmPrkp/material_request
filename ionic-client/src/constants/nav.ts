@@ -7,12 +7,16 @@ import {
   businessOutline,
   settingsOutline,
   chatbubbleEllipsesOutline,
+  alertOutline,
 } from "ionicons/icons";
 
-/*
- * Разделы приложения: нижняя полоса и боковое меню берут их отсюда, чтобы
- * ссылки и иконки не разъехались между ними.
- */
+export type NavItem = {
+  link: string;
+  name: string;
+  icon: string;
+};
+
+/* Разделы приложения и их иконки для всех вариантов бокового меню. */
 export const CATALOG = {
   link: "catalog",
   name: "catalog",
@@ -37,6 +41,11 @@ export const COMPANIES = {
   link: "companies",
   name: "companies",
   icon: businessOutline,
+};
+export const NOTIFICATIONS = {
+  link: "notifications",
+  name: "notifications",
+  icon: alertOutline,
 };
 export const SETTINGS = {
   link: "settings",

@@ -278,6 +278,13 @@ const routes: Array<RouteRecordRaw> = [
         meta: { requiresAuth: true },
       },
       {
+        // Уведомления — личный раздел из бокового меню.
+        path: "notifications",
+        name: "notifications",
+        component: () => import("@/pages/NotificationsPage.vue"),
+        meta: { requiresAuth: true },
+      },
+      {
         // Компании — раздел из бокового меню; личное, поэтому noindex.
         path: "companies",
         name: "companies",

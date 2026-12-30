@@ -1,0 +1,62 @@
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import NotificationModel from "@/models/NotificationModel";
+import { useNotificationStore } from "@/store/notifications";
+
+describe("notifications store", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  test("reports when notifications appear", () => {
+    const store = useNotificationStore();
+
+    expect(store.hasNotifications).toBe(false);
+
+    store.items.push({
+      id: 1,
+      title: "Test",
+      message: "New notification",
+      createdAt: "2026-12-28T12:00:00Z",
+    });
+
+    expect(store.hasNotifications).toBe(true);
+  });
+
+  test("loads server history", async () => {
+    const items = [
+      {
+        id: 1,
+        title: "Enabled",
+        message: "Push is ready",
+        createdAt: "2026-12-28T12:00:00Z",
+        url: "/en/notifications",
+      },
+    ];
+    vi.spyOn(NotificationModel, "list").mockResolvedValue(items);
+    const store = useNotificationStore();
+
+    await store.load();
+
+    expect(store.items).toEqual(items);
+    expect(store.hasNotifications).toBe(true);
+  });
+
+  test("does not restore a previous account history after reset", async () => {
+    let resolveList!: (items: []) => void;
+    vi.spyOn(NotificationModel, "list").mockReturnValue(
+      new Promise((resolve) => {
+        resolveList = resolve;
+      }),
+    );
+    const store = useNotificationStore();
+
+    const loading = store.load();
+    store.reset();
+    resolveList([]);
+    await loading;
+
+    expect(store.items).toEqual([]);
+    expect(store.loading).toBe(false);
+  });
+});

@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import AuthModel from "@/models/AuthModel";
 import UserModel from "@/models/UserModel";
 import BaseModel from "@/models/BaseModel";
+import { unsubscribePushLocally } from "@/plugins/pushNotifications";
 import type { AuthResponse, RegisterPayload, UserProfile } from "@/types/dto";
 import {
   isTokenExpired,
@@ -432,6 +433,9 @@ export const useAuthStore = defineStore("auth", {
       }
     },
     logout() {
+      void unsubscribePushLocally().catch((error) => {
+        console.error("Не удалось отключить push-подписку", error);
+      });
       this.setToken(null);
       this.setUser(null);
       this.status = "idle";

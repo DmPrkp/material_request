@@ -30,6 +30,7 @@ export type ChatResponse = {
 export type AssistantConversationMeta = {
   id: string;
   title: string;
+  deleted: boolean;
   pending: PendingAction[];
   createdAt: string;
   updatedAt: string;
@@ -60,6 +61,12 @@ export default class AssistantModel extends BaseModel {
 
   static listConversations() {
     return this.get<AssistantConversationMeta[]>("/conversations");
+  }
+
+  static deleteConversation(conversationId: string) {
+    return this.delete<AssistantConversationMeta>({
+      params: `/conversations/${conversationId}`,
+    });
   }
 
   static messages(conversationId: string, before?: number) {

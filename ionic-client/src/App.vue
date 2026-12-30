@@ -29,6 +29,7 @@
           />
           <AuthAvatar @click="openAccount" />
           <ion-button
+            v-if="!isDesktop"
             class="menu_trigger"
             fill="clear"
             shape="round"
@@ -45,7 +46,11 @@
     <ion-content
       id="main-content"
       class="main_content"
-      :class="{ assistant_content: onAssistantPage }"
+      :class="{
+        assistant_content: onAssistantPage,
+        right_menu_space: isDesktop,
+        icon_menu_space: !isDesktop && closedMenuMode === 'icons',
+      }"
     >
       <router-view></router-view>
     </ion-content>
@@ -77,12 +82,15 @@
   import ProfileModal from "@/components/nav/ProfileModal.vue";
   import SideMenu from "@/components/nav/SideMenu.vue";
   import injectI18nToRoute from "@/mixins/injectI18nToRoute";
+  import { useDesktopViewport } from "@/mixins/useDesktopViewport";
+  import { closedMenuMode } from "@/plugins/menuMode";
   import { MAIN_MENU_ID } from "@/constants/nav";
   import { useAuthStore } from "./store/auth";
   import { usePreloader } from "./store/preloader";
 
   const preloader = usePreloader();
   const authStore = useAuthStore();
+  const isDesktop = useDesktopViewport();
 
   /** Профиль, вход и меню — не роуты, а оверлеи поверх текущего экрана. */
   const profileOpen = ref(false);
@@ -145,5 +153,21 @@
   .main_content.assistant_content {
     width: 100%;
     max-width: none;
+  }
+
+  .main_content.right_menu_space,
+  .main_content.icon_menu_space {
+    align-self: stretch;
+    max-width: none;
+  }
+
+  .main_content.right_menu_space {
+    width: calc(100% - var(--desktop-menu-width));
+    margin-right: var(--desktop-menu-width);
+  }
+
+  .main_content.icon_menu_space {
+    width: calc(100% - var(--icon-menu-width));
+    margin-right: var(--icon-menu-width);
   }
 </style>

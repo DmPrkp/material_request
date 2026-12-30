@@ -16,7 +16,10 @@ docker compose -f compose.dev.yaml -p matli-dev watch
 
 - **`.env` в корне** (`cp .env.example .env`) — все секреты стека; каждому сервису compose отдаёт
   только его переменные. Без `POSTGRES_USER`/`POSTGRES_PASSWORD`/`JWT_SECRET` не стартует.
-  `JWT_SECRET` получают только user-server (подписывает) и nginx (проверяет).
+  `JWT_SECRET` получают только user-server (подписывает) и nginx (проверяет). Для Web Push
+  нужны `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT`; их получает только user-server,
+  публичный ключ клиент читает через API. Пару VAPID сохраняем постоянной: смена требует новой
+  подписки браузеров.
 - **Демо-данные** — `node scripts/seed/seed.mjs` (`--help`): 30 пользователей `demo01…` /
   `demo123`, компании, склады, заявки. Всё принадлежит `demo01`, под ним видно всё.
   Идёт через API (нужен поднятый стек и словарь), повторный прогон не дублирует.

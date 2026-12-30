@@ -26,6 +26,7 @@ function conversation(pending: ConversationRow['pending'] = []): ConversationRow
     id: conversationId,
     userId: user.id,
     title: '',
+    deleted: false,
     pending,
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -120,6 +121,19 @@ describe('ConversationsService', () => {
     const rows = await service['contextRows'](conversation(pending));
 
     expect(rows.map((item) => item.id)).toEqual([1, 2, 3]);
+  });
+
+  it('мягко удаляет тему и возвращает deleted клиенту', async () => {
+    const set = vi.fn().mockReturnValue({
+      where: () => ({ returning: () => Promise.resolve([{ ...conversation(), deleted: true }]) }),
+    });
+    const db = { update: () => ({ set }) };
+    const service = new ConversationsService(db as never, {} as never);
+
+    const removed = await service.remove(conversationId, user);
+
+    expect(set).toHaveBeenCalledWith({ deleted: true, updatedAt: expect.any(Date) });
+    expect(removed.deleted).toBe(true);
   });
 
   it('возвращает страницу в хронологии и курсор следующей', async () => {

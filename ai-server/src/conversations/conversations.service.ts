@@ -37,8 +37,24 @@ export class ConversationsService {
     return this.db
       .select()
       .from(assistantConversations)
-      .where(eq(assistantConversations.userId, user.id))
+      .where(and(eq(assistantConversations.userId, user.id), eq(assistantConversations.deleted, false)))
       .orderBy(desc(assistantConversations.updatedAt));
+  }
+
+  async remove(conversationId: string, user: AuthUser): Promise<ConversationRow> {
+    const [conversation] = await this.db
+      .update(assistantConversations)
+      .set({ deleted: true, updatedAt: new Date() })
+      .where(
+        and(
+          eq(assistantConversations.id, conversationId),
+          eq(assistantConversations.userId, user.id),
+          eq(assistantConversations.deleted, false),
+        ),
+      )
+      .returning();
+    if (!conversation) throw new NotFoundException('Тема не найдена');
+    return conversation;
   }
 
   async messages(conversationId: string, user: AuthUser, query: MessagesQueryDto) {
@@ -106,7 +122,13 @@ export class ConversationsService {
     const [conversation] = await this.db
       .select()
       .from(assistantConversations)
-      .where(and(eq(assistantConversations.id, conversationId), eq(assistantConversations.userId, user.id)))
+      .where(
+        and(
+          eq(assistantConversations.id, conversationId),
+          eq(assistantConversations.userId, user.id),
+          eq(assistantConversations.deleted, false),
+        ),
+      )
       .limit(1);
     if (!conversation) throw new NotFoundException('Тема не найдена');
     return conversation;

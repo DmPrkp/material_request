@@ -17,6 +17,7 @@ function meta(id: string, title = ""): AssistantConversationMeta {
   return {
     id,
     title,
+    deleted: false,
     pending: [],
     createdAt: "2026-01-01T00:00:00Z",
     updatedAt: "2026-01-01T00:00:00Z",
@@ -53,6 +54,9 @@ describe("assistant store", () => {
     });
     vi.spyOn(AssistantModel, "createConversation").mockResolvedValue(
       meta("two"),
+    );
+    vi.spyOn(AssistantModel, "deleteConversation").mockImplementation(
+      async (id) => ({ ...meta(id), deleted: true }),
     );
   });
 
@@ -228,6 +232,48 @@ describe("assistant store", () => {
       "Запрос",
       "Готово",
     ]);
+  });
+
+  it("после deleted удаляет активную тему и выбирает следующую", async () => {
+    vi.spyOn(AssistantModel, "listConversations").mockResolvedValue([
+      meta("one", "Первая"),
+      meta("two", "Вторая"),
+    ]);
+    const store = await loadedStore();
+
+    expect(await store.deleteConversation("one")).toBe(true);
+
+    expect(AssistantModel.deleteConversation).toHaveBeenCalledWith("one");
+    expect(store.conversations.map((conversation) => conversation.id)).toEqual([
+      "two",
+    ]);
+    expect(store.activeId).toBe("two");
+    expect(AssistantModel.messages).toHaveBeenLastCalledWith("two");
+  });
+
+  it("после удаления единственной темы создаёт новую", async () => {
+    const store = await loadedStore();
+
+    expect(await store.deleteConversation("one")).toBe(true);
+
+    expect(AssistantModel.createConversation).toHaveBeenCalled();
+    expect(store.conversations.map((conversation) => conversation.id)).toEqual([
+      "two",
+    ]);
+    expect(store.activeId).toBe("two");
+  });
+
+  it("при ошибке удаления оставляет тему в списке", async () => {
+    vi.spyOn(AssistantModel, "deleteConversation").mockRejectedValue(
+      new HttpError(500, ""),
+    );
+    const store = await loadedStore();
+
+    expect(await store.deleteConversation("one")).toBe(false);
+
+    expect(store.conversations).toHaveLength(1);
+    expect(store.activeId).toBe("one");
+    expect(store.error).toBe("failed");
   });
 
   it("reset очищает экран без запроса удаления на сервере", async () => {

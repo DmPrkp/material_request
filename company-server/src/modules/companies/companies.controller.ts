@@ -29,6 +29,12 @@ export class CompaniesController {
     return this.service.list(query, user);
   }
 
+  /** Компании, к которым пользователь ещё не присоединился: ?page, ?limit, ?q. */
+  @Get('available')
+  available(@Query() query: ListQueryDto, @CurrentUser() user: AuthUser) {
+    return this.service.available(query, user);
+  }
+
   @Get(':id')
   byId(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
     return this.service.byId(id, user);
@@ -38,6 +44,12 @@ export class CompaniesController {
   @Post()
   create(@Body() dto: CreateCompanyDto, @CurrentUser() user: AuthUser) {
     return this.service.create(dto, user);
+  }
+
+  /** Самостоятельное присоединение с базовой ролью review. */
+  @Post(':id/join')
+  join(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
+    return this.service.join(id, user);
   }
 
   @Patch(':id')
