@@ -21,7 +21,7 @@ networks:
 services:
   calc-server:
     build:
-      context: ./calc-server
+      context: ./private-services/calc-server
       dockerfile: ./docker/Dockerfile.dev
     ports:
       - 4000:4000
@@ -35,19 +35,19 @@ services:
     develop:
       watch:
         - action: sync
-          path: ./calc-server/src
+          path: ./private-services/calc-server/src
           target: /usr/calc-server/src
           ignore:
             - node_modules/
             - dist/
         - action: rebuild
-          path: ./calc-server/package.json
+          path: ./private-services/calc-server/package.json
         - action: rebuild
-          path: ./calc-server/tsconfig.json
+          path: ./private-services/calc-server/tsconfig.json
         - action: rebuild
-          path: ./calc-server/nest-cli.json
+          path: ./private-services/calc-server/nest-cli.json
         - action: rebuild
-          path: ./calc-server/docker
+          path: ./private-services/calc-server/docker
     depends_on:
       - db
 
@@ -294,7 +294,7 @@ services:
     # пользователя (X-User-* от nginx), поэтому секрета JWT не знает. Без AI_TOKEN поднимается,
     # а чат отвечает 503 — стек из-за него не падает.
     build:
-      context: ./ai-server
+      context: ./private-services/ai-server
       dockerfile: ./docker/Dockerfile.dev
     ports:
       - 4800:4800
@@ -311,21 +311,21 @@ services:
     develop:
       watch:
         - action: sync
-          path: ./ai-server/src
+          path: ./private-services/ai-server/src
           target: /usr/ai-server/src
           ignore:
             - node_modules/
             - dist/
         - action: rebuild
-          path: ./ai-server/package.json
+          path: ./private-services/ai-server/package.json
         - action: rebuild
-          path: ./ai-server/tsconfig.json
+          path: ./private-services/ai-server/tsconfig.json
         - action: rebuild
-          path: ./ai-server/nest-cli.json
+          path: ./private-services/ai-server/nest-cli.json
         - action: rebuild
-          path: ./ai-server/docker
+          path: ./private-services/ai-server/docker
         - action: rebuild
-          path: ./ai-server/drizzle
+          path: ./private-services/ai-server/drizzle
     depends_on:
       db:
         condition: service_healthy

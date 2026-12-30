@@ -2,7 +2,7 @@
 
 # Material Request - Test Runner Script
 # This script runs tests for order-server and ionic-client
-# Note: calc-server has its own repository and CI
+# Note: calc-server and ai-server live in the separate private-services repository
 
 set -e  # Exit on any error
 
@@ -75,7 +75,7 @@ docker run --rm -v "$PWD/nginx/njs:/njs" nginx:1.25.3 njs -p /njs /njs/auth.test
 # Run tests for each service
 run_service_tests "order-server" "./order-server" 
 run_service_tests "mail-server" "./mail-server"
-run_service_tests "ai-server" "./ai-server"
+run_service_tests "ai-server" "./private-services/ai-server"
 run_service_tests "telegram-server" "./telegram-server"
 run_service_tests "ionic-client" "./ionic-client"
 

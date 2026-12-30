@@ -1,6 +1,6 @@
 .idea
 /secrets
-/calc-server/*
+/private-services/
 /deploy.sh
 /.env
 # Внутренние заметки для Claude Code: адреса и устройство прода — не для публичного репозитория

@@ -72,14 +72,14 @@ Docker руками: проверить `sudo midclt call docker.status`; для
 
 | Сервис | Порт | Префикс | Хранилище | Что делает |
 | --- | --- | --- | --- | --- |
-| [calc-server](calc-server/AGENT.md) | 4000 | `/calc/api/v1` | `pg` + SQL | расчёт и нормы расхода этапов |
+| [calc-server](private-services/calc-server/AGENT.md) | 4000 | `/calc/api/v1` | `pg` + SQL | расчёт и нормы расхода этапов |
 | [order-server](order-server/AGENT.md) | 4100 | `/order/api/v1` | Drizzle | заявки (`data` — jsonb), выгрузка в ods |
 | [user-server](user-server/AGENT.md) | 4200 | `/user/api/v1` | Drizzle | регистрация, вход, JWT |
 | [dictionary-server](dictionary-server/AGENT.md) | 4300 | `/dict/api/v1` | Drizzle | справочник позиций, сборок, технологий |
 | [warehouse-server](warehouse-server/AGENT.md) | 4400 | `/warehouse/api/v1` | Drizzle | склады, их содержимое, «на руках» |
 | [company-server](company-server/AGENT.md) | 4500 | `/company/api/v1` | Drizzle | компании и роли участников |
 | [mail-server](mail-server/AGENT.md) | 4700 | `/mail/api/v1` | — | письма: шаблоны и отправка через релей |
-| [ai-server](ai-server/AGENT.md) | 4800 | `/ai/api/v1` | Drizzle | ИИ-ассистент и серверные диалоги |
+| [ai-server](private-services/ai-server/AGENT.md) | 4800 | `/ai/api/v1` | Drizzle | ИИ-ассистент и серверные диалоги |
 | [admin-server](admin-server/AGENT.md) | 4600 | `/admin/api/v1` | все базы, R/O | админка разработчика |
 | [ionic-client](ionic-client/AGENT.md) | 5173 | `/` | — | Ionic + Vue 3, mobile first |
 | [admin-client](admin-client/AGENT.md) | 8090 | `/` | — | Vue 3 + AG Grid + PrimeVue, desktop |
@@ -128,7 +128,8 @@ Docker руками: проверить `sudo midclt call docker.status`; для
 
   Пишут туда все сервисы с базой (5xx, падение миграций и сидов, необработанные исключения —
   `src/common/error-log.ts`, продублирован по сервисам, как `auth-user.ts`), calc-server
-  (тем же файлом в своём репозитории) и nginx (второй `error_log` уровня `warn` из
+  и ai-server (тем же файлом в отдельном репозитории `private-services`) и nginx
+  (второй `error_log` уровня `warn` из
   `nginx/main.conf` — 502 от упавшего апстрима, ошибки njs, отказ сертификата).
   Монтируется `./logs:/var/log/matli`, путь сервисам приходит в `LOG_DIR`; **без монтирования
   nginx не стартует** — путь из его конфига обязан существовать. Без `LOG_DIR` сервис пишет

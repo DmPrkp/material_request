@@ -36,10 +36,10 @@ services:
     restart: unless-stopped
     # Собирается из исходников, как остальные сервисы, а не тянется образом с Docker Hub:
     # с образом прод отставал от кода — на сервер уезжал последний запушенный latest,
-    # а не то, что деплоят. Код calc-server версионируется отдельно и в git этого
-    # репозитория не лежит, поэтому deploy.sh заливает его отдельным rsync.
+    # а не то, что деплоят. Код calc-server версионируется отдельно в private-services и в git
+    # этого репозитория не лежит, поэтому deploy.sh заливает его отдельным rsync.
     build:
-      context: ./calc-server
+      context: ./private-services/calc-server
       dockerfile: ./docker/Dockerfile.prod
     expose:
       - 4000
@@ -188,7 +188,7 @@ services:
     # Диалоги в базе ai. Наружу не смотрит: единственный вход — через nginx, который проверяет токен и
     # ставит X-User-*; порт не опубликован, иначе заголовок подделал бы кто угодно.
     build:
-      context: ./ai-server
+      context: ./private-services/ai-server
       dockerfile: ./docker/Dockerfile.prod
     expose:
       - 4800
