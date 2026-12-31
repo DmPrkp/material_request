@@ -1,8 +1,6 @@
 <template>
   <ion-page v-if="route.name === 'zayavka'">
-    <ion-content
-      :class="{ 'with-bulk-bar': loaded && authStore.isAuthenticated }"
-    >
+    <ion-content>
       <ion-refresher slot="fixed" @ionRefresh="handleRefresh($event)">
         <ion-refresher-content />
       </ion-refresher>
@@ -31,13 +29,10 @@
         :id="Number(route.params.zayavka)"
         :system="system"
         :materials="resultMatList"
-      />
-      <!-- Пока заявка не пришла, класть на склад нечего — полосы нет. -->
-      <AddToWarehouseButton
-        v-if="loaded"
-        slot="fixed"
-        :zayavka="resultMatList"
-      />
+      >
+        <!-- Пока заявка не пришла, класть на склад нечего — кнопки нет. -->
+        <AddToWarehouseButton v-if="loaded" :zayavka="resultMatList" />
+      </MaterialActionPanel>
     </ion-content>
   </ion-page>
   <router-view v-else />
@@ -58,10 +53,8 @@
   import MaterialActionPanel from "@/components/pagesParts/MaterialActionPanel.vue";
   import MaterialList from "@/components/pagesParts/materials/MaterialList.vue";
   import AddToWarehouseButton from "@/components/pagesParts/warehouses/AddToWarehouseButton.vue";
-  import { useAuthStore } from "@/store/auth";
 
   const store = useZayavkaStore();
-  const authStore = useAuthStore();
   const route = useRoute();
   const materials = ref<StoredMaterialRequestDTO["data"]["materials"]>([]);
   const handTools = ref<StoredMaterialRequestDTO["data"]["hand_tools"]>([]);

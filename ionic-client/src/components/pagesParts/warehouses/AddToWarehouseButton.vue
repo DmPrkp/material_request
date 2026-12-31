@@ -1,15 +1,13 @@
 <template>
   <!--
-    Без входа склада нет вовсе: сервис отвечает 401, полосу не показываем.
-    Полоса, а не кнопка в шапке: страница заявки длинная, и кнопка наверху уезжала бы
-    вместе с ней. Вид — общий bulk-bar, как у групповых операций в списке заявок;
-    slot="fixed" ставит её страница, иначе она прокручивалась бы с содержимым.
+    Без входа склада нет вовсе: сервис отвечает 401, кнопку не показываем.
+    Стоит в ряду действий заявки (MaterialActionPanel) рядом с выгрузкой и отправкой.
   -->
-  <div v-if="authStore.isAuthenticated" class="bulk-bar">
+  <ion-col v-if="authStore.isAuthenticated" size="auto">
     <ion-button fill="outline" :disabled="busy" @click="chooseWarehouse">
       {{ $t("pages.warehouses.add_items") }}
     </ion-button>
-  </div>
+  </ion-col>
 </template>
 
 <script lang="ts" setup>

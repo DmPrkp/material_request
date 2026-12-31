@@ -4,7 +4,7 @@
     {
       "label": "docker-compose-watch",
       "type": "shell",
-      "command": "docker compose -f compose.dev.yaml -p matli-dev watch"
+      "command": "docker compose -f compose.dev.yaml -p matli-dev up --watch --remove-orphans"
     }
   ]
 }

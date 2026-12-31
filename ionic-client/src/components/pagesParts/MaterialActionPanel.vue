@@ -1,6 +1,9 @@
 <template>
   <div>
-    <ion-row class="ion-justify-content-end">
+    <ion-row class="ion-justify-content-end ion-align-items-center">
+      <!-- Слот для кнопок, которые страница хочет поставить в этот же ряд. -->
+      <slot />
+
       <!-- WhatsApp Custom Button -->
       <ion-col size="auto">
         <ion-button
