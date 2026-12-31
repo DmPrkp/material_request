@@ -29,6 +29,9 @@ docker compose -f compose.dev.yaml -p matli-dev watch
 - Nest-сервисы — `npm run test`; большинство использует Vitest (`npx vitest run <файл>`,
   `-t "имя"`), calc-server — Jest. Команды и особенности клиентов и сервисов — в их `AGENT.md`
   по ссылкам из таблицы ниже.
+- **Не запускать Vitest из корня репозитория** (`npx vitest`, `npx vitest run` и т. п.): он
+  подхватывает тесты всех сервисов и `.claude/worktrees`, а также создаёт корневой `node_modules`
+  с кэшем. Сначала перейти в каталог нужного сервиса либо использовать `run-tests.sh`.
 - `run-tests.sh` — order-server + клиент; CI (Node 22) — то же.
 - Деплой — `./deploy.sh` из локальной сети (TrueNAS `192.168.1.49`): `git archive HEAD` +
   `compose.prod.yaml`. Postgres на проде — сервис `db`, данные — bind mount `/mnt/tank/postgres`
