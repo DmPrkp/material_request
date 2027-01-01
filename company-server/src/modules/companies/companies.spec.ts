@@ -1,15 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CompanyRole } from '~/db/schema';
-import { createCompanySchema, memberRolesSchema, updateCompanySchema } from './companies.dto';
+import {
+  createCompanySchema,
+  joinApproversSchema,
+  joinCompanySchema,
+  memberRolesSchema,
+  updateCompanySchema,
+} from './companies.dto';
 import {
   type Actor,
   canChangeMember,
+  canDecideJoinRequest,
   canDeleteCompany,
   canEditCompany,
+  canManageJoinApprovers,
   canView,
   grantableRoles,
 } from './roles';
+import { localeFromHeader } from './join-requests.service';
 
 const actor = (roles: CompanyRole[], id = 7): Actor => ({ user: { id, role: 'USER' }, roles });
 const owner = actor(['own']);
@@ -112,5 +121,48 @@ describe('схема ролей участника', () => {
     expect(memberRolesSchema.safeParse({ roles: [] }).success).toBe(false);
     expect(memberRolesSchema.safeParse({ roles: ['boss'] }).success).toBe(false);
     expect(memberRolesSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('принимающие и заявки на вступление', () => {
+  it('настраивать принимающих может только владелец (и админ)', () => {
+    expect([owner, admin].every(canManageJoinApprovers)).toBe(true);
+    expect(canManageJoinApprovers(manager)).toBe(false);
+    expect(canManageJoinApprovers(reviewer)).toBe(false);
+  });
+
+  it('общую заявку решает любой текущий принимающий, но не чужой участник', () => {
+    const approvers = [9, 10];
+    expect(canDecideJoinRequest(actor(['review'], 9), approvers, null)).toBe(true);
+    expect(canDecideJoinRequest(actor(['review'], 10), approvers, null)).toBe(true);
+    expect(canDecideJoinRequest(owner, approvers, null)).toBe(false);
+    expect(canDecideJoinRequest(stranger, approvers, null)).toBe(false);
+    expect(canDecideJoinRequest(admin, approvers, null)).toBe(true);
+  });
+
+  it('заявку конкретному человеку решает только он, остальные принимающие — нет', () => {
+    const approvers = [9, 10];
+    expect(canDecideJoinRequest(actor(['review'], 10), approvers, 10)).toBe(true);
+    expect(canDecideJoinRequest(actor(['review'], 9), approvers, 10)).toBe(false);
+    expect(canDecideJoinRequest(admin, approvers, 10)).toBe(true);
+  });
+
+  it('схема подачи принимает пустое тело или одного принимающего', () => {
+    expect(joinCompanySchema.parse({})).toEqual({});
+    expect(joinCompanySchema.parse({ approverId: 9 })).toEqual({ approverId: 9 });
+    expect(joinCompanySchema.safeParse({ approverId: 0 }).success).toBe(false);
+    expect(joinCompanySchema.safeParse({ userId: 5 }).success).toBe(false);
+  });
+
+  it('схема принимающих схлопывает повторы и допускает пустой список (сброс на владельцев)', () => {
+    expect(joinApproversSchema.parse({ userIds: [12, 4, 12] })).toEqual({ userIds: [12, 4] });
+    expect(joinApproversSchema.parse({ userIds: [] })).toEqual({ userIds: [] });
+    expect(joinApproversSchema.safeParse({ userIds: [-1] }).success).toBe(false);
+  });
+
+  it('локаль уведомления определяется по Accept-Language с русским умолчанием', () => {
+    expect(localeFromHeader('en-US,en;q=0.9')).toBe('en');
+    expect(localeFromHeader('ru-RU,ru;q=0.9')).toBe('ru');
+    expect(localeFromHeader(undefined)).toBe('ru');
   });
 });

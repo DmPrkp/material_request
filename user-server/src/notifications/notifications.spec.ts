@@ -120,4 +120,56 @@ describe('Web Push', () => {
       service.sendToUser(42, { title: 'Title', message: 'Message', url: '//example.test' }),
     ).rejects.toThrow('внутренней');
   });
+
+  it('сохраняет метаданные действия и требует их пару', async () => {
+    const returning = vi.fn().mockResolvedValue([{ id: 9 }]);
+    const values = vi.fn(() => ({ returning }));
+    const insert = vi.fn(() => ({ values }));
+    const subWhere = vi.fn().mockResolvedValue([]);
+    const from = vi.fn(() => ({ where: subWhere }));
+    const select = vi.fn(() => ({ from }));
+    const db = { insert, select } as unknown as Database;
+    const service = new NotificationsService(db, config());
+
+    const withAction = {
+      title: 'Заявка',
+      message: 'Хочет вступить',
+      url: '/ru/notifications',
+      actionType: 'company_join_request',
+      actionId: 77,
+    };
+    await service.sendToUser(42, withAction);
+    expect(values).toHaveBeenCalledWith({ userId: 42, ...withAction });
+
+    await expect(service.sendToUser(42, { ...withAction, actionId: null })).rejects.toThrow('только вместе');
+    expect(insert).toHaveBeenCalledTimes(1);
+  });
+
+  it('softDelete ставит deleted_at только владельцу уведомления и не находит чужое', async () => {
+    const returning = vi
+      .fn()
+      .mockResolvedValueOnce([{ id: 5 }])
+      .mockResolvedValueOnce([]);
+    const where = vi.fn(() => ({ returning }));
+    const set = vi.fn(() => ({ where }));
+    const update = vi.fn(() => ({ set }));
+    const service = new NotificationsService({ update } as unknown as Database, config());
+
+    await expect(service.softDelete(42, 5)).resolves.toBeUndefined();
+    expect(set).toHaveBeenCalledWith({ deletedAt: expect.any(Date) });
+    await expect(service.softDelete(42, 99)).rejects.toThrow('не найдено');
+  });
+
+  it('список запрашивает только неудалённые мягко записи', async () => {
+    const limit = vi.fn().mockResolvedValue([]);
+    const orderBy = vi.fn(() => ({ limit }));
+    const where = vi.fn(() => ({ orderBy }));
+    const from = vi.fn(() => ({ where }));
+    const select = vi.fn(() => ({ from }));
+    const service = new NotificationsService({ select } as unknown as Database, config());
+
+    await expect(service.list(42)).resolves.toEqual([]);
+    expect(where).toHaveBeenCalledTimes(1);
+    expect(limit).toHaveBeenCalledWith(50);
+  });
 });

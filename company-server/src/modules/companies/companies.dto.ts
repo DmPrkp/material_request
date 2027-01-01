@@ -21,6 +21,24 @@ export const memberRolesSchema = z.strictObject({
   roles: z.array(z.enum(COMPANY_ROLES)).min(1).transform(normalizeRoles),
 });
 
+export const joinCompanySchema = z.strictObject({
+  // Не передан — заявка уходит всем принимающим, решить может любой из них.
+  approverId: z.number().int().positive().optional(),
+});
+
+/**
+ * Принимающие заявки — список целиком. Пустой массив сбрасывает настройку: снова принимают
+ * владельцы компании. Повторы схлопываются, состав проверяется сервисом по участникам.
+ */
+export const joinApproversSchema = z.strictObject({
+  userIds: z
+    .array(z.number().int().positive())
+    .max(200)
+    .transform((ids) => [...new Set(ids)]),
+});
+
 export class CreateCompanyDto extends createZodDto(createCompanySchema) {}
 export class UpdateCompanyDto extends createZodDto(updateCompanySchema) {}
 export class MemberRolesDto extends createZodDto(memberRolesSchema) {}
+export class JoinCompanyDto extends createZodDto(joinCompanySchema) {}
+export class JoinApproversDto extends createZodDto(joinApproversSchema) {}

@@ -98,23 +98,6 @@ export class CompaniesService {
     });
   }
 
-  async join(id: number, user: AuthUser): Promise<CompanyView> {
-    return this.db.transaction(async (tx) => {
-      const query = tx.select().from(companies).where(eq(companies.id, id)).limit(1);
-      const [company] = await query.for('update');
-      if (!company) throw notFound(id);
-
-      const [member] = await tx
-        .insert(companyMembers)
-        .values({ companyId: id, userId: user.id, roles: ['review'] })
-        .onConflictDoNothing()
-        .returning();
-      if (!member) throw new ConflictException(`Вы уже участник компании ${id}`);
-
-      return { ...company, roles: ['review'] };
-    });
-  }
-
   async update(id: number, dto: UpdateCompanyDto, user: AuthUser): Promise<CompanyView> {
     const { company, actor } = await this.visible(this.db, id, user);
     if (!canEditCompany(actor))

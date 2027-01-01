@@ -12,6 +12,7 @@ import { COMPANY_ROLES, type CompanyRole } from '~/db/schema';
  * | удалить                           | да  | —      | —              |
  * | выдать/снять review, store        | да  | да     | —              |
  * | выдать/снять own, manage          | да  | —      | —              |
+ * | настраивать принимающих заявки    | да  | —      | —              |
  * | выйти самому                      | да  | да     | да             |
  *
  * own и manage раздаёт только владелец: иначе управляющий назначил бы себе
@@ -45,6 +46,25 @@ export function canEditCompany(actor: Actor): boolean {
 
 export function canDeleteCompany(actor: Actor): boolean {
   return isAdmin(actor) || has(actor, 'own');
+}
+
+/** Список принимающих заявки настраивает владелец (как и состав владельцев). */
+export function canManageJoinApprovers(actor: Actor): boolean {
+  return isAdmin(actor) || has(actor, 'own');
+}
+
+/**
+ * Решить заявку может текущий принимающий из списка компании; если заявитель выбрал
+ * конкретного человека — только он (админ приложения может всё).
+ */
+export function canDecideJoinRequest(
+  actor: Actor,
+  approverIds: readonly number[],
+  requestApproverId: number | null,
+): boolean {
+  if (isAdmin(actor)) return true;
+  if (!approverIds.includes(actor.user.id)) return false;
+  return requestApproverId === null || requestApproverId === actor.user.id;
 }
 
 /** Какие роли actor вправе выдавать и снимать другим. */

@@ -6,6 +6,10 @@ export interface AppNotification {
   message: string;
   createdAt: string;
   url?: string;
+  /** Метаданные действия: для company_join_request доступны «Принять»/«Отклонить». */
+  actionType?: string | null;
+  actionId?: number | null;
+  deletedAt?: string | null;
 }
 
 export default class NotificationModel extends BaseModel {
@@ -43,5 +47,10 @@ export default class NotificationModel extends BaseModel {
       params: "/notifications/subscription",
       opts: { body: JSON.stringify({ endpoint }) },
     });
+  }
+
+  /** Мягкое удаление на сервере: из истории исчезает, в БД остаётся с deletedAt. */
+  static remove(id: number | string) {
+    return this.delete<void>({ params: `/notifications/${id}` });
   }
 }

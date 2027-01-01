@@ -45,18 +45,66 @@
       </ion-card>
 
       <ion-list v-if="notificationStore.hasNotifications">
-        <ion-item
+        <div
           v-for="notification in notificationStore.items"
           :key="notification.id"
+          class="notification-entry"
         >
-          <ion-label class="ion-text-wrap">
-            <h2>{{ notification.title }}</h2>
-            <p>{{ notification.message }}</p>
-          </ion-label>
-          <ion-note slot="end">
-            {{ formatDate(notification.createdAt) }}
-          </ion-note>
-        </ion-item>
+          <ion-item
+            button
+            :detail="false"
+            @click="toggleSelected(notification.id)"
+          >
+            <ion-label class="ion-text-wrap">
+              <h2>{{ notification.title }}</h2>
+              <p>{{ notification.message }}</p>
+            </ion-label>
+            <ion-note slot="end">
+              {{ formatDate(notification.createdAt) }}
+            </ion-note>
+          </ion-item>
+
+          <div
+            v-if="selectedId === notification.id"
+            class="notification-actions"
+          >
+            <ion-button
+              v-if="isJoinChoice(notification)"
+              size="small"
+              :disabled="busyId !== null"
+              @click="decide(notification, 'approve')"
+            >
+              {{ $t("pages.notifications.approve") }}
+            </ion-button>
+            <ion-button
+              v-if="isJoinChoice(notification)"
+              size="small"
+              color="medium"
+              :disabled="busyId !== null"
+              @click="decide(notification, 'reject')"
+            >
+              {{ $t("pages.notifications.reject") }}
+            </ion-button>
+            <ion-button
+              v-if="notification.url"
+              size="small"
+              fill="outline"
+              :disabled="busyId !== null"
+              @click="openLink(notification.url)"
+            >
+              {{ $t("pages.notifications.open") }}
+            </ion-button>
+            <ion-button
+              size="small"
+              fill="clear"
+              color="medium"
+              :disabled="busyId !== null"
+              @click="dismiss(notification.id)"
+            >
+              {{ $t("pages.notifications.dismiss") }}
+            </ion-button>
+          </div>
+        </div>
       </ion-list>
 
       <ion-text v-else-if="signedIn">
@@ -67,11 +115,14 @@
 </template>
 
 <script lang="ts" setup>
-  import { IonNote } from "@ionic/vue";
+  import { IonButton, IonNote, toastController } from "@ionic/vue";
   import { computed, onMounted, ref } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRouter } from "vue-router";
   import CutCornerBtn from "@/components/ui/CutCornerBtn.vue";
+  import { HttpError } from "@/models/BaseModel";
+  import CompanyModel from "@/models/CompanyModel";
+  import type { AppNotification } from "@/models/NotificationModel";
   import {
     disablePushNotifications,
     enablePushNotifications,
@@ -81,18 +132,23 @@
   import { useAuthStore } from "@/store/auth";
   import { useNotificationStore } from "@/store/notifications";
 
-  const authStore = useAuthStore();
-  const notificationStore = useNotificationStore();
-  const router = useRouter();
   const { locale, t } = useI18n();
+  const router = useRouter();
+  const notificationStore = useNotificationStore();
+
+  const status = ref<PushStatus | "loading">("loading");
+  const busy = ref(false);
+  const errorMessage = ref("");
+  const selectedId = ref<number | string | null>(null);
+  const busyId = ref<number | string | null>(null);
+
+  const authStore = useAuthStore();
 
   const signedIn = computed(() => authStore.isAuthenticated);
   const notificationLocale = computed<"ru" | "en">(() =>
     locale.value === "en" ? "en" : "ru",
   );
-  const status = ref<PushStatus | "loading">("loading");
-  const busy = ref(false);
-  const errorMessage = ref("");
+
   const statusText = computed(() =>
     status.value === "loading"
       ? ""
@@ -153,6 +209,77 @@
   function formatDate(value: string) {
     return new Date(value).toLocaleString(locale.value);
   }
+
+  function toggleSelected(id: number | string) {
+    selectedId.value = selectedId.value === id ? null : id;
+  }
+
+  function isJoinChoice(notification: AppNotification): boolean {
+    return (
+      notification.actionType === "company_join_request" &&
+      typeof notification.actionId === "number"
+    );
+  }
+
+  async function showToast(message: string) {
+    const toast = await toastController.create({ message, duration: 2500 });
+    await toast.present();
+  }
+
+  /**
+   * Решение принимается в company-server, а уведомление после любого решения уходит
+   * в мягкое удаление (DELETE /notifications/:id -> deleted_at). 409 означает, что
+   * заявку уже обработали (например, второй принимающий) — такую заявку тоже скрываем.
+   */
+  async function decide(
+    notification: AppNotification,
+    action: "approve" | "reject",
+  ) {
+    if (typeof notification.actionId !== "number") return;
+    busyId.value = notification.id;
+    try {
+      if (action === "approve") {
+        await CompanyModel.approveJoinRequest(notification.actionId);
+      } else {
+        await CompanyModel.rejectJoinRequest(notification.actionId);
+      }
+      await notificationStore.remove(notification.id);
+      if (selectedId.value === notification.id) selectedId.value = null;
+      await showToast(
+        t(
+          action === "approve"
+            ? "pages.notifications.approved"
+            : "pages.notifications.rejected",
+        ),
+      );
+    } catch (error) {
+      if (error instanceof HttpError && error.status === 409) {
+        await dismiss(notification.id, true);
+        await showToast(t("pages.notifications.already_decided"));
+      } else {
+        await showToast(t("pages.notifications.action_error"));
+      }
+    } finally {
+      busyId.value = null;
+    }
+  }
+
+  async function dismiss(id: number | string, silent = false) {
+    if (!silent) busyId.value = id;
+    try {
+      await notificationStore.remove(id);
+      if (selectedId.value === id) selectedId.value = null;
+    } catch {
+      if (!silent) await showToast(t("pages.notifications.action_error"));
+    } finally {
+      if (!silent) busyId.value = null;
+    }
+  }
+
+  function openLink(url?: string) {
+    if (!url || !url.startsWith("/") || url.startsWith("//")) return;
+    void router.push(url);
+  }
 </script>
 
 <style scoped>
@@ -169,5 +296,16 @@
     margin: 24px 0;
     text-align: center;
     color: var(--ion-color-medium);
+  }
+
+  .notification-entry {
+    margin-bottom: 4px;
+  }
+
+  .notification-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px 16px 12px;
   }
 </style>

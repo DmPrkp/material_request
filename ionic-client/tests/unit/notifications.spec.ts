@@ -59,4 +59,32 @@ describe("notifications store", () => {
     expect(store.items).toEqual([]);
     expect(store.loading).toBe(false);
   });
+
+  test("remove soft-deletes on server and drops only that item locally", async () => {
+    const remove = vi
+      .spyOn(NotificationModel, "remove")
+      .mockResolvedValue(undefined);
+    const store = useNotificationStore();
+    store.items.push(
+      {
+        id: 1,
+        title: "Join request",
+        message: "Иван хочет вступить",
+        createdAt: "2027-01-01T12:00:00Z",
+        actionType: "company_join_request",
+        actionId: 42,
+      },
+      {
+        id: 2,
+        title: "Welcome",
+        message: "Hi",
+        createdAt: "2027-01-01T12:01:00Z",
+      },
+    );
+
+    await store.remove(1);
+
+    expect(remove).toHaveBeenCalledWith(1);
+    expect(store.items.map((item) => item.id)).toEqual([2]);
+  });
 });

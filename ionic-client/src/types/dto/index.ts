@@ -111,6 +111,10 @@ export type {
 export type { NormKind, StageNorm, StageNorms, StageNormsInput } from "./norms";
 export type {
   Company,
+  CompanyJoinApprovers,
+  CompanyJoinRequest,
+  CompanyJoinRequestStatus,
+  CompanyJoinRequestView,
   CompanyMember,
   CompanyPage,
   CompanyRole,

@@ -1,5 +1,5 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq } from 'drizzle-orm';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 
 import { logError } from '~/common/error-log';
 import { DB, type Database } from '~/db/db.module';
@@ -13,6 +13,8 @@ export interface NotificationPayload {
   title: string;
   message: string;
   url: string;
+  actionType?: string | null;
+  actionId?: number | null;
 }
 
 @Injectable()
@@ -30,9 +32,19 @@ export class NotificationsService {
     return this.db
       .select()
       .from(notifications)
-      .where(eq(notifications.userId, userId))
+      .where(and(eq(notifications.userId, userId), isNull(notifications.deletedAt)))
       .orderBy(desc(notifications.createdAt), desc(notifications.id))
       .limit(HISTORY_LIMIT);
+  }
+
+  /** Мягкое удаление только своего уведомления; повторный вызов безопасен (204). */
+  async softDelete(userId: number, id: number): Promise<void> {
+    const [row] = await this.db
+      .update(notifications)
+      .set({ deletedAt: new Date() })
+      .where(and(eq(notifications.id, id), eq(notifications.userId, userId)))
+      .returning({ id: notifications.id });
+    if (!row) throw new NotFoundException('Уведомление не найдено');
   }
 
   /** Endpoint уникален глобально: после смены аккаунта браузер привязывается к новому владельцу. */
@@ -72,15 +84,30 @@ export class NotificationsService {
       .where(and(eq(pushSubscriptions.userId, userId), eq(pushSubscriptions.endpoint, dto.endpoint)));
   }
 
+  async sendToUsers(userIds: readonly number[], payload: NotificationPayload): Promise<number> {
+    const ids = [...new Set(userIds)];
+    await Promise.all(ids.map((userId) => this.sendToUser(userId, payload)));
+    return ids.length;
+  }
+
   async sendToUser(userId: number, payload: NotificationPayload): Promise<Notification> {
     if (!payload.url.startsWith('/') || payload.url.startsWith('//')) {
       throw new BadRequestException('Ссылка уведомления должна быть внутренней');
     }
+    if ((payload.actionType == null) !== (payload.actionId == null)) {
+      throw new BadRequestException('actionType и actionId передаются только вместе');
+    }
 
-    const [notification] = await this.db
-      .insert(notifications)
-      .values({ userId, ...payload })
-      .returning();
+    const values: typeof notifications.$inferInsert = {
+      userId,
+      title: payload.title,
+      message: payload.message,
+      url: payload.url,
+      ...(payload.actionType != null && payload.actionId != null
+        ? { actionType: payload.actionType, actionId: payload.actionId }
+        : {}),
+    };
+    const [notification] = await this.db.insert(notifications).values(values).returning();
     const subscriptions = await this.db
       .select()
       .from(pushSubscriptions)

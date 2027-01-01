@@ -36,13 +36,17 @@
             <ion-label class="ion-text-wrap">{{ company.name }}</ion-label>
             <ion-button
               slot="end"
-              :disabled="joiningId !== null"
-              @click="join(company.id)"
+              :disabled="
+                joiningId !== null || pendingCompanyIds.includes(company.id)
+              "
+              @click="requestJoin(company)"
             >
               {{
                 joiningId === company.id
                   ? $t("pages.settings.companies.joining")
-                  : $t("pages.settings.companies.join_action")
+                  : pendingCompanyIds.includes(company.id)
+                    ? $t("pages.settings.companies.request_pending")
+                    : $t("pages.settings.companies.join_action")
               }}
             </ion-button>
           </ion-item>
@@ -69,15 +73,21 @@
     IonModal,
     IonSearchbar,
     IonToolbar,
+    alertController,
+    toastController,
   } from "@ionic/vue";
   import { closeOutline } from "ionicons/icons";
   import { ref, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import CompanyModel from "@/models/CompanyModel";
-  import type { Company } from "@/types/dto";
+  import UserModel, { userLabel } from "@/models/UserModel";
+  import type { Company, CompanyJoinRequest } from "@/types/dto";
 
   const props = defineProps<{ isOpen: boolean }>();
-  const emit = defineEmits<{ close: []; joined: [company: Company] }>();
+  const emit = defineEmits<{
+    close: [];
+    requested: [request: CompanyJoinRequest];
+  }>();
 
   const { t } = useI18n();
   const query = ref("");
@@ -86,6 +96,7 @@
   const searchError = ref(false);
   const joinError = ref("");
   const joiningId = ref<number | null>(null);
+  const pendingCompanyIds = ref<number[]>([]);
   let searchVersion = 0;
 
   watch(
@@ -102,9 +113,21 @@
       joinError.value = "";
       joiningId.value = null;
       void search();
+      void loadPending();
     },
     { immediate: true },
   );
+
+  async function loadPending() {
+    const mine = await CompanyModel.myJoinRequests();
+    if (!mine || !props.isOpen) return;
+    const ids = mine
+      .filter((item) => item.status === "pending")
+      .map((item) => item.companyId);
+    pendingCompanyIds.value = [
+      ...new Set([...pendingCompanyIds.value, ...ids]),
+    ];
+  }
 
   async function search() {
     const version = ++searchVersion;
@@ -120,13 +143,76 @@
     loading.value = false;
   }
 
-  async function join(id: number) {
-    joiningId.value = id;
+  async function requestJoin(company: Company) {
+    joiningId.value = company.id;
     joinError.value = "";
     try {
-      const company = await CompanyModel.join(id);
-      emit("joined", company);
-      emit("close");
+      const approvers = await CompanyModel.joinApprovers(company.id);
+      if (!approvers || !approvers.userIds.length)
+        throw new Error("no approvers");
+
+      if (approvers.userIds.length === 1) {
+        await submit(company.id, approvers.userIds[0]);
+        return;
+      }
+
+      const names = (await UserModel.names(approvers.userIds)) ?? [];
+      const alert = await alertController.create({
+        header: t("pages.settings.companies.choose_approver", {
+          name: company.name,
+        }),
+        inputs: [
+          {
+            name: "approver",
+            type: "radio",
+            label: t("pages.settings.companies.approver_all"),
+            value: 0,
+            checked: false,
+          },
+          ...approvers.userIds.map((id, index) => ({
+            name: "approver",
+            type: "radio" as const,
+            label: userLabel(
+              names.find((user) => user.id === id),
+              id,
+            ),
+            value: id,
+            checked: index === 0,
+          })),
+        ],
+        buttons: [
+          { text: t("ui.buttons.close"), role: "cancel" },
+          {
+            text: t("pages.settings.companies.join_action"),
+            handler: (value) => {
+              const chosen = Number(value);
+              void submit(company.id, chosen > 0 ? chosen : undefined);
+            },
+          },
+        ],
+      });
+      await alert.present();
+    } catch {
+      joinError.value = t("pages.settings.companies.join_error");
+    } finally {
+      joiningId.value = null;
+    }
+  }
+
+  async function submit(companyId: number, approverId?: number) {
+    joiningId.value = companyId;
+    joinError.value = "";
+    try {
+      const created = await CompanyModel.join(companyId, approverId);
+      if (!pendingCompanyIds.value.includes(companyId)) {
+        pendingCompanyIds.value = [...pendingCompanyIds.value, companyId];
+      }
+      emit("requested", created);
+      const toast = await toastController.create({
+        message: t("pages.settings.companies.request_sent"),
+        duration: 2500,
+      });
+      await toast.present();
     } catch {
       joinError.value = t("pages.settings.companies.join_error");
     } finally {

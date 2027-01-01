@@ -1,5 +1,12 @@
 import BaseModel from "./BaseModel";
-import type { Company, CompanyMember, CompanyPage } from "@/types/dto";
+import type {
+  Company,
+  CompanyJoinApprovers,
+  CompanyJoinRequest,
+  CompanyJoinRequestView,
+  CompanyMember,
+  CompanyPage,
+} from "@/types/dto";
 
 /** Больше, чем компаний у одного человека, быть не должно; страниц в настройках нет. */
 const COMPANIES_LIMIT = 200;
@@ -36,8 +43,52 @@ export default class CompanyModel extends BaseModel {
     return this.post<Company>({ params: "/companies", body: { name } });
   }
 
-  /** При самостоятельном присоединении сервис выдаёт базовую роль review. */
-  static join(id: number) {
-    return this.post<Company>({ params: `/companies/${id}/join` });
+  /**
+   * Подать заявку на вступление (не мгновенное вступление). approverId — выбранный
+   * принимающий; без него уведомляются все принимающие компании.
+   */
+  static join(id: number, approverId?: number) {
+    return this.post<CompanyJoinRequest>({
+      params: `/companies/${id}/join`,
+      body: approverId ? { approverId } : {},
+    });
+  }
+
+  static joinApprovers(id: number) {
+    return this.get<CompanyJoinApprovers>(`/companies/${id}/join-approvers`);
+  }
+
+  /** userIds: [] сбрасывает список на умолчание (владельцы компании). */
+  static setJoinApprovers(id: number, userIds: number[]) {
+    return this.put<CompanyJoinApprovers>({
+      params: `/companies/${id}/join-approvers`,
+      body: { userIds },
+    });
+  }
+
+  static incomingJoinRequests() {
+    return this.get<CompanyJoinRequestView[]>("/join-requests/incoming");
+  }
+
+  static myJoinRequests() {
+    return this.get<CompanyJoinRequestView[]>("/join-requests/mine");
+  }
+
+  static approveJoinRequest(requestId: number) {
+    return this.post<CompanyJoinRequest>({
+      params: `/join-requests/${requestId}/approve`,
+      body: {},
+    });
+  }
+
+  static rejectJoinRequest(requestId: number) {
+    return this.post<CompanyJoinRequest>({
+      params: `/join-requests/${requestId}/reject`,
+      body: {},
+    });
+  }
+
+  static cancelJoinRequest(requestId: number) {
+    return this.delete<void>({ params: `/join-requests/${requestId}` });
   }
 }

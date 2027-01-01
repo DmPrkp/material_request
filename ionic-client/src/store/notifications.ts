@@ -29,6 +29,11 @@ export const useNotificationStore = defineStore("notifications", {
       }
     },
 
+    async remove(id: number | string) {
+      await NotificationModel.remove(id);
+      this.items = this.items.filter((item) => item.id !== id);
+    },
+
     reset() {
       loadGeneration++;
       this.items = [];

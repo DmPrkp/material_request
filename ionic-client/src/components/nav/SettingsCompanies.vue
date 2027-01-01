@@ -27,11 +27,6 @@
         :value="store.currentId"
         @ion-change="pick($event.detail.value)"
       >
-        <!--
-          button — строка нажимается и подсвечивается как обычный пункт списка.
-          Нажатие по строке и по радиокнопке переключают одну и ту же компанию:
-          setCurrent с тем же id ничего не меняет, поэтому двойной вызов безвреден.
-        -->
         <ion-item
           v-for="company in store.companies"
           :key="company.id"
@@ -44,6 +39,15 @@
             <h2>{{ company.name }}</h2>
             <p>{{ rolesLabel(company) }}</p>
           </ion-label>
+          <ion-button
+            v-if="company.roles.includes('own')"
+            slot="end"
+            size="small"
+            fill="clear"
+            @click.stop="approversCompany = company"
+          >
+            {{ $t("pages.settings.companies.approvers_action") }}
+          </ion-button>
         </ion-item>
       </ion-radio-group>
     </ion-list>
@@ -57,10 +61,76 @@
       </CutCornerBtn>
     </div>
 
+    <ion-list v-if="incoming.length">
+      <ion-list-header>{{
+        $t("pages.settings.companies.incoming_title")
+      }}</ion-list-header>
+      <ion-item v-for="request in incoming" :key="request.id">
+        <ion-label class="ion-text-wrap">
+          <h2>{{ nameOf(request.userId) }}</h2>
+          <p>{{ request.companyName }}</p>
+        </ion-label>
+        <div slot="end" class="request-actions">
+          <ion-button
+            size="small"
+            :disabled="busyRequestId !== null"
+            @click="decide(request.id, 'approve')"
+          >
+            {{ $t("pages.settings.companies.approve") }}
+          </ion-button>
+          <ion-button
+            size="small"
+            color="medium"
+            :disabled="busyRequestId !== null"
+            @click="decide(request.id, 'reject')"
+          >
+            {{ $t("pages.settings.companies.reject") }}
+          </ion-button>
+        </div>
+      </ion-item>
+    </ion-list>
+
+    <ion-list v-if="myPending.length">
+      <ion-list-header>{{
+        $t("pages.settings.companies.mine_pending_title")
+      }}</ion-list-header>
+      <ion-item v-for="request in myPending" :key="request.id">
+        <ion-label class="ion-text-wrap">
+          <h2>{{ request.companyName }}</h2>
+          <p v-if="request.approverId">
+            {{
+              $t("pages.settings.companies.to_approver", {
+                name: nameOf(request.approverId),
+              })
+            }}
+          </p>
+        </ion-label>
+        <ion-button
+          slot="end"
+          size="small"
+          fill="clear"
+          :disabled="busyRequestId !== null"
+          @click="cancelRequest(request.id)"
+        >
+          {{ $t("pages.settings.companies.cancel_request") }}
+        </ion-button>
+      </ion-item>
+    </ion-list>
+
+    <ion-text v-if="requestError" color="danger">
+      <p class="error">{{ requestError }}</p>
+    </ion-text>
+
     <CompanyJoinModal
       :is-open="joinOpen"
       @close="joinOpen = false"
-      @joined="store.add"
+      @requested="loadRequests"
+    />
+    <CompanyApproversModal
+      :is-open="approversCompany !== null"
+      :company="approversCompany"
+      @close="approversCompany = null"
+      @saved="load"
     />
   </div>
 </template>
@@ -69,32 +139,46 @@
   /**
    * Компании: текущая сверху, ниже — все свои списком, выбор переключает текущую.
    * Одна на всё приложение (store/company.ts). Показывается только вошедшему:
-   * без токена company-server отвечает 401.
+   * без токена company-server отвечает 401. Тут же заявки на вступление и список
+   * принимающих для владельца.
    */
   import {
+    IonButton,
     IonListHeader,
     IonRadio,
     IonRadioGroup,
     alertController,
+    toastController,
   } from "@ionic/vue";
-  import { computed, onMounted, ref } from "vue";
+  import { computed, onMounted, onUnmounted, ref } from "vue";
   import { useI18n } from "vue-i18n";
   import CutCornerBtn from "@/components/ui/CutCornerBtn.vue";
+  import CompanyApproversModal from "@/components/nav/CompanyApproversModal.vue";
   import CompanyJoinModal from "@/components/nav/CompanyJoinModal.vue";
   import CompanyModel from "@/models/CompanyModel";
+  import UserModel, { userLabel } from "@/models/UserModel";
   import { useAuthStore } from "@/store/auth";
   import { useCompanyStore } from "@/store/company";
   import { tokenUser } from "@/store/authToken";
-  import type { Company } from "@/types/dto";
+  import type { Company, CompanyJoinRequestView, UserName } from "@/types/dto";
 
   const { t } = useI18n();
   const authStore = useAuthStore();
   const store = useCompanyStore();
   const joinOpen = ref(false);
+  const approversCompany = ref<Company | null>(null);
 
   const loaded = ref<"loading" | "done" | "error">("loading");
+  const incoming = ref<CompanyJoinRequestView[]>([]);
+  const myRequests = ref<CompanyJoinRequestView[]>([]);
+  const names = ref<Record<number, UserName>>({});
+  const busyRequestId = ref<number | null>(null);
+  const requestError = ref("");
 
   const state = computed(() => (loaded.value === "error" ? "error" : "list"));
+  const myPending = computed(() =>
+    myRequests.value.filter((request) => request.status === "pending"),
+  );
 
   /** Компаний нет — так и пишем: работа идёт с личными складами. */
   const currentName = computed(
@@ -110,7 +194,88 @@
     loaded.value = store.loaded ? "done" : "error";
   }
 
-  onMounted(load);
+  onMounted(() => {
+    void load();
+    void loadRequests();
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.addEventListener("message", onWorkerMessage);
+    }
+  });
+
+  onUnmounted(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.removeEventListener("message", onWorkerMessage);
+    }
+  });
+
+  function onWorkerMessage(event: MessageEvent) {
+    if (event.data?.type === "notification-received") void loadRequests();
+  }
+
+  async function loadRequests() {
+    const [inc, mine] = await Promise.all([
+      CompanyModel.incomingJoinRequests(),
+      CompanyModel.myJoinRequests(),
+    ]);
+    if (inc) incoming.value = inc;
+    if (mine) myRequests.value = mine;
+
+    const ids = new Set<number>();
+    for (const item of incoming.value) {
+      ids.add(item.userId);
+      if (item.approverId) ids.add(item.approverId);
+    }
+    for (const item of myPending.value) {
+      if (item.approverId) ids.add(item.approverId);
+    }
+    const list = [...ids];
+    if (!list.length) return;
+    const users = (await UserModel.names(list)) ?? [];
+    const byId: Record<number, UserName> = { ...names.value };
+    for (const user of users) byId[user.id] = user;
+    names.value = byId;
+  }
+
+  function nameOf(id: number) {
+    return userLabel(names.value[id], id);
+  }
+
+  async function decide(id: number, action: "approve" | "reject") {
+    busyRequestId.value = id;
+    requestError.value = "";
+    try {
+      if (action === "approve") await CompanyModel.approveJoinRequest(id);
+      else await CompanyModel.rejectJoinRequest(id);
+
+      const toast = await toastController.create({
+        message: t(
+          action === "approve"
+            ? "pages.settings.companies.approved_done"
+            : "pages.settings.companies.rejected_done",
+        ),
+        duration: 2500,
+      });
+      await toast.present();
+      await Promise.all([loadRequests(), load()]);
+    } catch {
+      requestError.value = t("pages.settings.companies.request_action_error");
+    } finally {
+      busyRequestId.value = null;
+    }
+  }
+
+  async function cancelRequest(id: number) {
+    busyRequestId.value = id;
+    requestError.value = "";
+    try {
+      await CompanyModel.cancelJoinRequest(id);
+      await loadRequests();
+    } catch {
+      requestError.value = t("pages.settings.companies.request_action_error");
+    } finally {
+      busyRequestId.value = null;
+    }
+  }
 
   /** Владелец, управление… — в порядке ролей из ответа, через запятую. */
   function rolesLabel(company: Company) {
@@ -177,5 +342,15 @@
     flex-wrap: wrap;
     gap: 8px;
     margin: 12px 16px 0;
+  }
+
+  .request-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .error {
+    margin: 12px 16px;
   }
 </style>

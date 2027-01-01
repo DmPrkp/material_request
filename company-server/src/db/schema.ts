@@ -1,5 +1,16 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, pgEnum, pgTable, primaryKey, timestamp, varchar } from 'drizzle-orm/pg-core';
+import {
+  check,
+  foreignKey,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  timestamp,
+  uniqueIndex,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 /**
  * Роли участника в компании: владение, управление, проверка, хранение.
@@ -58,3 +69,67 @@ export const companyMembers = pgTable(
 
 export type Company = typeof companies.$inferSelect;
 export type CompanyMember = typeof companyMembers.$inferSelect;
+
+export const COMPANY_JOIN_REQUEST_STATUSES = ['pending', 'approved', 'rejected', 'cancelled'] as const;
+export const companyJoinRequestStatus = pgEnum('company_join_request_status', COMPANY_JOIN_REQUEST_STATUSES);
+export type CompanyJoinRequestStatus = (typeof COMPANY_JOIN_REQUEST_STATUSES)[number];
+
+/**
+ * Кто принимает заявки на вступление в компанию. Нет строк по компании — принимают все
+ * владельцы (`own`), поэтому список по умолчанию не расходится с владельцами при их смене.
+ * Составной FK на company_members гарантирует, что принимающий — участник компании,
+ * и сам снимает его с этой роли, когда он покидает компанию (или удалён из неё).
+ */
+export const companyJoinApprovers = pgTable(
+  'company_join_approvers',
+  {
+    companyId: integer('company_id').notNull(),
+    userId: integer('user_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.companyId, t.userId] }),
+    foreignKey({
+      name: 'company_join_approvers_member_fk',
+      columns: [t.companyId, t.userId],
+      foreignColumns: [companyMembers.companyId, companyMembers.userId],
+    }).onDelete('cascade'),
+    index('company_join_approvers_user_idx').on(t.userId),
+  ],
+);
+
+/**
+ * Заявка на вступление. approverId — выбранный заявителем принимающий (null — любой из
+ * текущих принимающих компании, уведомляются все). FK на approverId нет намеренно: состав
+ * принимающих меняется, а заявка должна пережить правку списка (сервис переназначает её).
+ * Частичный UNIQUE по (company_id, user_id) для pending — одна активная заявка на компанию.
+ */
+export const companyJoinRequests = pgTable(
+  'company_join_requests',
+  {
+    id: integer('id').primaryKey().generatedByDefaultAsIdentity(),
+    companyId: integer('company_id')
+      .notNull()
+      .references(() => companies.id, { onDelete: 'cascade' }),
+    userId: integer('user_id').notNull(),
+    approverId: integer('approver_id'),
+    status: companyJoinRequestStatus('status').notNull().default('pending'),
+    decidedBy: integer('decided_by'),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    uniqueIndex('company_join_requests_pending_idx')
+      .on(t.companyId, t.userId)
+      .where(sql`${t.status} = 'pending'`),
+    index('company_join_requests_company_status_idx').on(t.companyId, t.status),
+    index('company_join_requests_user_idx').on(t.userId),
+  ],
+);
+
+export type CompanyJoinApprover = typeof companyJoinApprovers.$inferSelect;
+export type CompanyJoinRequest = typeof companyJoinRequests.$inferSelect;

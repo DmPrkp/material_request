@@ -35,6 +35,15 @@
   с FK на пользователя. `GET /notifications/public-key` открыт (публичный VAPID-ключ секретом
   не является), подписки и история — только по JWT. `NotificationsService.sendToUser()` сохраняет
   запись и шлёт её на все устройства пользователя через `web-push`; `404/410` удаляют endpoint,
-  прочие ошибки идут в общий лог и не роняют бизнес-операцию. Первое событие — приветствие после
-  новой подписки. Ключи `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` и контакт `VAPID_SUBJECT` получает
-  только user-server; пару не менять без повторной подписки клиентов.
+  прочие ошибки идут в общий лог и не роняют бизнес-операцию. Подписка сама по себе push не
+  отправляет. Ключи `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` и контакт `VAPID_SUBJECT` получает
+  только user-server; пару не менять без повторной подписки клиентов. Массовая отправка — `sendToUsers`.
+  Уведомление может нести действие `actionType` + `actionId` (пара целиком, сейчас —
+  `company_join_request` с id заявки). Скрытие/решение по уведомлению — мягкое удаление:
+  `DELETE /notifications/:id` ставит `deleted_at` (строка остаётся в БД), а `GET /notifications`
+  отдаёт только записи с `deleted_at IS NULL`.
+- **Внутренние ручки для сервисов** — `InternalController` (`src/internal/`): `GET
+  /internal/user-names?ids=` и `POST /internal/notifications` (`userIds`, `title`, `message`,
+  `url`). Они `@Public()`, потому что JWT конечного пользователя у вызывающего сервиса нет;
+  снаружи закрыты в nginx (`location ^~ /user/api/v1/internal/` → `404`), ходить напрямую на
+  `http://user-server:4200/user/api/v1/internal/...`.

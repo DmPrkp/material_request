@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   HttpCode,
   Param,
   ParseIntPipe,
@@ -15,13 +16,23 @@ import {
 import { CurrentUser } from '~/auth/current-user.decorator';
 import type { AuthUser } from '~/auth/auth-user';
 import { ListQueryDto } from '~/common/list-query.dto';
-import { CreateCompanyDto, MemberRolesDto, UpdateCompanyDto } from './companies.dto';
+import {
+  CreateCompanyDto,
+  JoinApproversDto,
+  JoinCompanyDto,
+  MemberRolesDto,
+  UpdateCompanyDto,
+} from './companies.dto';
 import { CompaniesService } from './companies.service';
+import { JoinRequestsService, localeFromHeader } from './join-requests.service';
 
 /** Все методы — со входом: AuthGuard висит на всём приложении (auth.module.ts). */
 @Controller('companies')
 export class CompaniesController {
-  constructor(private readonly service: CompaniesService) {}
+  constructor(
+    private readonly service: CompaniesService,
+    private readonly joinRequests: JoinRequestsService,
+  ) {}
 
   /** Компании, где я участник, с моими ролями: ?page, ?limit, ?q (подстрока названия). */
   @Get()
@@ -46,10 +57,34 @@ export class CompaniesController {
     return this.service.create(dto, user);
   }
 
-  /** Самостоятельное присоединение с базовой ролью review. */
+  /**
+   * Подача заявки на вступление. approverId — конкретный принимающий из списка компании;
+   * без него заявка уходит всем принимающим. Членство выдаёт только approve заявки.
+   */
   @Post(':id/join')
-  join(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
-    return this.service.join(id, user);
+  join(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: JoinCompanyDto,
+    @CurrentUser() user: AuthUser,
+    @Headers('accept-language') acceptLanguage?: string,
+  ) {
+    return this.joinRequests.requestJoin(id, dto, user, localeFromHeader(acceptLanguage));
+  }
+
+  /** Принимающие заявки компании (без явного списка — владельцы, isDefault: true). */
+  @Get(':id/join-approvers')
+  joinApprovers(@Param('id', ParseIntPipe) id: number) {
+    return this.joinRequests.approvers(id);
+  }
+
+  /** Задать свой список принимающих — владелец компании (или админ). Пустой список — к умолчанию. */
+  @Put(':id/join-approvers')
+  setJoinApprovers(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: JoinApproversDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.joinRequests.setApprovers(id, dto, user);
   }
 
   @Patch(':id')

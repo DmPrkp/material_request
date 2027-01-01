@@ -176,6 +176,12 @@ export const notifications = pgTable(
     title: varchar('title', { length: 200 }).notNull(),
     message: text('message').notNull(),
     url: varchar('url', { length: 500 }).notNull(),
+    // Действие из уведомления (например, решение по заявке на вступление): тип и id сущности.
+    // Оба null — информационное уведомление без кнопок выбора.
+    actionType: varchar('action_type', { length: 64 }),
+    actionId: integer('action_id'),
+    // Мягкое удаление: в историю (GET /notifications) попадают только строки с deletedAt IS NULL.
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index('notifications_user_created_idx').on(table.userId, table.createdAt)],
