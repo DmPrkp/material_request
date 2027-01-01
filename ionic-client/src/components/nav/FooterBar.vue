@@ -11,7 +11,7 @@
 </template>
 
 <script setup lang="ts">
-  import { IonButton, IonIcon } from "@ionic/vue";
+  import { IonIcon } from "@ionic/vue";
   import { useRoute } from "vue-router";
   import injectI18nToRoute from "@/mixins/injectI18nToRoute";
   import { robotOutline } from "@/constants/icons";

@@ -13,6 +13,6 @@
 
 <script lang="ts" setup>
   /** Раздел компаний: текущая, смена, создание и присоединение к существующей. */
-  import { IonContent, IonItemDivider, IonPage, IonTitle } from "@ionic/vue";
+
   import SettingsCompanies from "@/components/nav/SettingsCompanies.vue";
 </script>

@@ -117,7 +117,6 @@
    * (язык, тема) и компании живут в боковом меню, SideMenu.vue.
    */
   import {
-    IonButton,
     IonButtons,
     IonHeader,
     IonIcon,

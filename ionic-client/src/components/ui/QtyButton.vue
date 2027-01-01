@@ -7,7 +7,7 @@
 </template>
 
 <script setup lang="ts">
-  import { IonButton, IonCol, IonIcon } from "@ionic/vue";
+  import { IonCol, IonIcon } from "@ionic/vue";
 
   defineProps<{ icon: string }>();
 
@@ -51,7 +51,7 @@
     --color-activated: var(--ion-text-color);
     --ripple-color: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.3);
     width: 100%;
-    height: 100%;
+    height: 32px;
     min-width: 0;
     min-height: 0;
     margin: 0;

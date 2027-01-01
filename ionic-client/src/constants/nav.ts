@@ -3,7 +3,6 @@ import {
   calculatorOutline,
   documentsOutline,
   archiveOutline,
-  logInOutline,
   businessOutline,
   settingsOutline,
   chatbubbleEllipsesOutline,
@@ -57,11 +56,5 @@ export const FEEDBACK = {
   name: "feedback",
   icon: chatbubbleEllipsesOutline,
 };
-export const AUTH = {
-  link: "auth",
-  name: "auth",
-  icon: logInOutline,
-};
-
 /** id бокового меню в шапке: открыть и закрыть его можно только по нему. */
 export const MAIN_MENU_ID = "main-menu";

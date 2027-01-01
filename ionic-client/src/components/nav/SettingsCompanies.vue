@@ -72,9 +72,6 @@
    * без токена company-server отвечает 401.
    */
   import {
-    IonItem,
-    IonLabel,
-    IonList,
     IonListHeader,
     IonRadio,
     IonRadioGroup,

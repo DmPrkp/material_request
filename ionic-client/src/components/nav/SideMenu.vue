@@ -46,13 +46,10 @@
    * оно либо исчезает, либо оставляет панель иконок — по настройке пользователя.
    */
   import {
-    IonButton,
     IonButtons,
-    IonContent,
     IonHeader,
     IonIcon,
     IonMenu,
-    IonTitle,
     IonToolbar,
     menuController,
   } from "@ionic/vue";

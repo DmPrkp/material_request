@@ -67,20 +67,7 @@
 </template>
 
 <script lang="ts" setup>
-  import {
-    IonCard,
-    IonCardContent,
-    IonContent,
-    IonItem,
-    IonItemDivider,
-    IonLabel,
-    IonList,
-    IonNote,
-    IonPage,
-    IonSpinner,
-    IonText,
-    IonTitle,
-  } from "@ionic/vue";
+  import { IonNote } from "@ionic/vue";
   import { computed, onMounted, ref } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRouter } from "vue-router";

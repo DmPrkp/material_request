@@ -17,35 +17,22 @@
     <ion-content class="ion-padding">
       <h4 class="owner_name">{{ ownerName }}</h4>
       <!-- Сборка чужой общей позиции: сохранение заведёт копию позиции со всеми сборками. -->
-      <ion-note v-if="!canModify" class="copy_hint">
+      <CopyHintNote v-if="!canModify">
         {{ $t("pages.catalog.copy_hint") }}
-      </ion-note>
+      </CopyHintNote>
 
       <VariantParamsEditor ref="editor" v-model="rows" />
 
       <ion-text v-if="error" color="danger">
         <p>{{ error }}</p>
       </ion-text>
-      <CutCornerBtn
-        class="save_btn"
-        full-width
+      <CatalogFormActions
         :disabled="saving"
-        @click="save"
-      >
-        {{ $t("ui.buttons.save") }}
-      </CutCornerBtn>
-      <ion-button
-        v-if="variant && canModify"
-        class="delete_btn"
-        expand="block"
-        fill="clear"
-        color="danger"
-        :disabled="saving"
-        @click="remove"
-      >
-        <ion-icon slot="start" :icon="trashOutline" />
-        {{ $t("pages.catalog.delete") }}
-      </ion-button>
+        :delete-disabled="saving"
+        :can-delete="Boolean(variant && canModify)"
+        @save="save"
+        @delete="remove"
+      />
     </ion-content>
   </ion-modal>
 </template>
@@ -70,11 +57,11 @@
     IonHeader,
     IonIcon,
     IonModal,
-    IonNote,
     IonToolbar,
   } from "@ionic/vue";
-  import { closeOutline, trashOutline } from "ionicons/icons";
-  import CutCornerBtn from "@/components/ui/CutCornerBtn.vue";
+  import { closeOutline } from "ionicons/icons";
+  import CatalogFormActions from "./CatalogFormActions.vue";
+  import CopyHintNote from "./CopyHintNote.vue";
   import DictionaryModel, { type VariantOwner } from "@/models/DictionaryModel";
   import { HttpError } from "@/models/BaseModel";
   import type { DictionaryVariant } from "@/types/dto";
@@ -180,18 +167,5 @@
 <style scoped>
   .owner_name {
     margin: 0 0 8px;
-  }
-
-  .copy_hint {
-    display: block;
-    margin-bottom: 8px;
-  }
-
-  .save_btn {
-    margin-top: 16px;
-  }
-
-  .delete_btn {
-    margin-top: 8px;
   }
 </style>

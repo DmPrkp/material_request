@@ -21,9 +21,9 @@
 
       <template v-else>
         <!-- Чужая общая позиция: сохранение заведёт копию, оригинал не тронется. -->
-        <ion-note v-if="!ownItem" class="copy_hint">
+        <CopyHintNote v-if="!ownItem">
           {{ $t("pages.catalog.copy_hint") }}
-        </ion-note>
+        </CopyHintNote>
         <ion-list>
           <ion-item>
             <ion-input
@@ -45,27 +45,13 @@
         <ion-text v-if="error" color="danger">
           <p>{{ error }}</p>
         </ion-text>
-        <CutCornerBtn
-          class="save_btn"
-          full-width
+        <CatalogFormActions
           :disabled="!canSave"
-          @click="save"
-        >
-          {{ $t("ui.buttons.save") }}
-        </CutCornerBtn>
-        <!-- Удаление — только тут, в форме, а не в общем списке: своё — автору, любое — админу. -->
-        <ion-button
-          v-if="currentId !== null && ownItem"
-          class="delete_btn"
-          expand="block"
-          fill="clear"
-          color="danger"
-          :disabled="saving"
-          @click="remove"
-        >
-          <ion-icon slot="start" :icon="trashOutline" />
-          {{ $t("pages.catalog.delete") }}
-        </ion-button>
+          :delete-disabled="saving"
+          :can-delete="currentId !== null && ownItem"
+          @save="save"
+          @delete="remove"
+        />
       </template>
     </ion-content>
   </ion-modal>
@@ -93,11 +79,11 @@
     IonHeader,
     IonIcon,
     IonModal,
-    IonNote,
     IonToolbar,
   } from "@ionic/vue";
-  import { closeOutline, trashOutline } from "ionicons/icons";
-  import CutCornerBtn from "@/components/ui/CutCornerBtn.vue";
+  import { closeOutline } from "ionicons/icons";
+  import CatalogFormActions from "./CatalogFormActions.vue";
+  import CopyHintNote from "./CopyHintNote.vue";
   import { HttpError } from "@/models/BaseModel";
   import DictionaryModel from "@/models/DictionaryModel";
   import type { DictionaryHandTool } from "@/types/dto";
@@ -239,11 +225,6 @@
 </script>
 
 <style scoped>
-  .copy_hint {
-    display: block;
-    margin-bottom: 8px;
-  }
-
   .params {
     margin-top: 20px;
   }
@@ -251,13 +232,5 @@
   .params h4 {
     margin: 0;
     font-size: 1rem;
-  }
-
-  .save_btn {
-    margin-top: 16px;
-  }
-
-  .delete_btn {
-    margin-top: 8px;
   }
 </style>

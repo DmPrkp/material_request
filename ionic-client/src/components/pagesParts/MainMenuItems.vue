@@ -2,7 +2,7 @@
   <ion-grid>
     <ion-row>
       <ion-col
-        class="ion-text-center"
+        class="ion-text-center menu-card-col"
         size-xs="12"
         size-md="6"
         size-lg="4"
@@ -13,26 +13,15 @@
       >
         <ion-card>
           <ImageText
-            v-if="item.img"
-            :image="item.img"
+            :image="item.img ?? fallbackImage"
             :text="item.disable ? 'disable' : undefined"
-          ></ImageText>
-          <!-- Разделы без фотографии: та же карточка с общей заглушкой. -->
-          <div v-else class="image_cover">
-            <div v-if="item.disable" class="inscription">
-              {{ $t('ui.labels["disable"]') }}
-            </div>
-            <img
-              src="/main-menu/no-image.jpg"
-              alt=""
-              :class="item.disable ? 'grayscale-image' : ''"
-            />
-          </div>
+          />
           <ion-card-header color="medium">
             <ion-card-title
               style="
                 transform: skewX(-10deg);
                 color: var(--ion-color-secondary);
+                font-size: 1.25rem;
               "
             >
               {{ item.label ?? $t(`${props.i18nPrefix}.${item.title}`) }}
@@ -45,17 +34,12 @@
 </template>
 
 <script setup lang="ts">
-  import {
-    IonGrid,
-    IonRow,
-    IonCol,
-    IonCard,
-    IonCardHeader,
-    IonCardTitle,
-  } from "@ionic/vue";
+  import { IonGrid, IonRow, IonCol } from "@ionic/vue";
 
   import ImageText from "@/components/ui/ImageText.vue";
   import { MainMenuItem } from "@/types/controller/main-menu";
+
+  const fallbackImage = { src: "/main-menu/no-image.jpg", alt: "" };
 
   const props = withDefaults(
     defineProps<{
@@ -68,17 +52,13 @@
 </script>
 
 <style scoped>
-  .inscription {
-    position: absolute;
-    top: 40%;
-    left: 49%;
-    transform: translate(-50%, -50%);
-    background-color: rgba(0, 0, 0, 0.7);
-    color: white;
-    padding: 15px 20px;
-    border-radius: 5px;
-    font-size: 1.25rem;
-    z-index: 1;
-    pointer-events: none;
+  .menu-card-col {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  ion-card {
+    margin-top: 4px;
+    margin-bottom: 4px;
   }
 </style>

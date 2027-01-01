@@ -63,19 +63,11 @@
 
 <script lang="ts" setup>
   import {
-    IonButton,
     IonButtons,
-    IonContent,
     IonHeader,
     IonIcon,
-    IonItem,
-    IonLabel,
-    IonList,
     IonModal,
     IonSearchbar,
-    IonSpinner,
-    IonText,
-    IonTitle,
     IonToolbar,
   } from "@ionic/vue";
   import { closeOutline } from "ionicons/icons";

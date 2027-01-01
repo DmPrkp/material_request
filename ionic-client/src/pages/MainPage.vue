@@ -185,7 +185,6 @@
     opacity: 0.85;
   }
 
-
   .section__title {
     display: flex;
     align-items: baseline;

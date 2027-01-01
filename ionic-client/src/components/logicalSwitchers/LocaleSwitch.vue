@@ -18,7 +18,6 @@
 </template>
 
 <script setup lang="ts">
-  import { IonSelect, IonSelectOption } from "@ionic/vue";
   import { computed } from "vue";
   import { useRoute, useRouter } from "vue-router";
   import { Locale } from "@/types";

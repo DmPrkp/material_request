@@ -91,13 +91,7 @@
    */
   import { onMounted, ref, watch } from "vue";
   import { useI18n } from "vue-i18n";
-  import {
-    IonChip,
-    IonIcon,
-    IonNote,
-    IonSelect,
-    IonSelectOption,
-  } from "@ionic/vue";
+  import { IonChip, IonIcon, IonNote } from "@ionic/vue";
   import { addOutline, closeOutline } from "ionicons/icons";
   import DictionaryModel from "@/models/DictionaryModel";
   import type {

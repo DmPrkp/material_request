@@ -76,9 +76,9 @@
         </CutCornerBtn>
       </div>
 
-      <ion-note v-if="!loading && !items.length" class="ion-padding empty">
+      <EmptyListNote v-if="!loading && !items.length">
         {{ $t("pages.catalog.empty") }}
-      </ion-note>
+      </EmptyListNote>
 
       <ion-list v-else>
         <ion-accordion-group @ionChange="onAccordionChange">
@@ -142,10 +142,7 @@
     IonAccordionGroup,
     IonInfiniteScroll,
     IonInfiniteScrollContent,
-    IonNote,
     IonSearchbar,
-    IonSelect,
-    IonSelectOption,
     type InfiniteScrollCustomEvent,
     type RefresherCustomEvent,
     type SearchbarCustomEvent,
@@ -154,6 +151,7 @@
   import MaterialModal from "@/components/pagesParts/catalog/MaterialModal.vue";
   import HandToolModal from "@/components/pagesParts/catalog/HandToolModal.vue";
   import VariantModal from "@/components/pagesParts/catalog/VariantModal.vue";
+  import EmptyListNote from "@/components/pagesParts/catalog/EmptyListNote.vue";
   import CutCornerBtn from "@/components/ui/CutCornerBtn.vue";
   import DictionaryModel, {
     type CatalogQuery,
@@ -489,10 +487,5 @@
   .type_filter {
     flex: 1;
     min-width: 200px;
-  }
-
-  .empty {
-    display: block;
-    text-align: center;
   }
 </style>

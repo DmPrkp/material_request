@@ -31,7 +31,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { IonButton, IonFooter, IonIcon, IonToolbar } from "@ionic/vue";
+  import { IonFooter, IonIcon, IonToolbar } from "@ionic/vue";
   import { trashBin } from "ionicons/icons";
 
   withDefaults(defineProps<{ showSave?: boolean; showDelete?: boolean }>(), {

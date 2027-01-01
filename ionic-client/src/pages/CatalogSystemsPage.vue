@@ -25,9 +25,9 @@
         </ion-label>
       </ion-item>
 
-      <ion-note v-if="!loading && !items.length" class="ion-padding empty">
+      <EmptyListNote v-if="!loading && !items.length">
         {{ $t("pages.catalog.empty") }}
-      </ion-note>
+      </EmptyListNote>
       <MainMenuItems v-else :items="items" @item="chooseWorkType" />
 
       <div v-if="loading" class="ion-text-center ion-padding">
@@ -51,9 +51,10 @@
   import { computed, onMounted, ref, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute, useRouter } from "vue-router";
-  import { IonIcon, IonNote } from "@ionic/vue";
+  import { IonIcon } from "@ionic/vue";
   import { alertCircle, layersOutline } from "ionicons/icons";
   import MainMenuItems from "@/components/pagesParts/MainMenuItems.vue";
+  import EmptyListNote from "@/components/pagesParts/catalog/EmptyListNote.vue";
   import { MAIN_MENU } from "@/constants";
   import { useAuthStore } from "@/store/auth";
   import { useWorkTypesStore } from "@/store/workTypes";
@@ -105,10 +106,3 @@
   // Имена приходят с сервера уже на языке — сменили язык, перечитываем.
   watch(locale, () => void load());
 </script>
-
-<style scoped>
-  .empty {
-    display: block;
-    text-align: center;
-  }
-</style>

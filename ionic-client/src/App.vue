@@ -142,6 +142,12 @@
     align-self: center;
   }
 
+  /* Кнопка помощника 60px — с запасом, чтобы последний ряд не подходил к ней вплотную. */
+  .main_content:not(.assistant_content),
+  .main_content:not(.assistant_content) ion-content {
+    --padding-bottom: calc(100px + var(--ion-safe-area-bottom, 0px));
+  }
+
   .main_content.assistant_content {
     width: 100%;
     max-width: none;

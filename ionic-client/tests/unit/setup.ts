@@ -1,20 +1,27 @@
-import { vi } from 'vitest'
+import { vi } from "vitest";
 
 // Mock Ionic components
-vi.mock('@ionic/vue', () => ({
-  IonPage: { name: 'IonPage', template: '<div><slot /></div>' },
-  IonContent: { name: 'IonContent', template: '<div><slot /></div>' },
-  IonItemDivider: { name: 'IonItemDivider', template: '<div><slot /></div>' },
-  IonTitle: { name: 'IonTitle', template: '<div><slot /></div>' },
-}))
+vi.mock("@ionic/vue", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@ionic/vue")>();
+  return {
+    ...actual,
+    IonPage: { name: "IonPage", template: "<div><slot /></div>" },
+    IonContent: { name: "IonContent", template: "<div><slot /></div>" },
+    IonItemDivider: {
+      name: "IonItemDivider",
+      template: "<div><slot /></div>",
+    },
+    IonTitle: { name: "IonTitle", template: "<div><slot /></div>" },
+  };
+});
 
 // Mock Vue Router
-vi.mock('vue-router', () => ({
+vi.mock("vue-router", () => ({
   useRoute: vi.fn(() => ({
-    name: 'main',
+    name: "main",
     params: {},
     query: {},
-    path: '/',
+    path: "/",
   })),
   useRouter: vi.fn(() => ({
     push: vi.fn(),
@@ -23,43 +30,43 @@ vi.mock('vue-router', () => ({
     back: vi.fn(),
     forward: vi.fn(),
   })),
-}))
+}));
 
 // Mock Pinia stores
-vi.mock('@/store', () => ({
+vi.mock("@/store", () => ({
   useMainMenuStore: vi.fn(() => ({
     $state: [],
   })),
   usePreloader: vi.fn(() => ({
     setPreloader: vi.fn(),
   })),
-}))
+}));
 
 // Mock i18n
-vi.mock('vue-i18n', () => ({
+vi.mock("vue-i18n", () => ({
   useI18n: vi.fn(() => ({
     t: vi.fn((key: string) => key),
   })),
-}))
+}));
 
 // Mock Capacitor
-vi.mock('@capacitor/core', () => ({
+vi.mock("@capacitor/core", () => ({
   Capacitor: {
     isNativePlatform: () => false,
   },
-}))
+}));
 
 // Global test utilities
 global.ResizeObserver = vi.fn().mockImplementation(() => ({
   observe: vi.fn(),
   unobserve: vi.fn(),
   disconnect: vi.fn(),
-}))
+}));
 
 // Mock window.matchMedia
-Object.defineProperty(window, 'matchMedia', {
+Object.defineProperty(window, "matchMedia", {
   writable: true,
-  value: vi.fn().mockImplementation(query => ({
+  value: vi.fn().mockImplementation((query) => ({
     matches: false,
     media: query,
     onchange: null,
@@ -69,4 +76,4 @@ Object.defineProperty(window, 'matchMedia', {
     removeEventListener: vi.fn(),
     dispatchEvent: vi.fn(),
   })),
-})
+});

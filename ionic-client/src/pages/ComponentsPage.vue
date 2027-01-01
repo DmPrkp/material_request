@@ -100,11 +100,6 @@
         />
       </ion-item>
       <div class="ion-padding">
-        <!-- <ion-button
-          expand="full"
-          @click="sendComponentsVal"
-          >{{ $t("pages.components.send") }}</ion-button
-        > -->
         <PlasmaButton fullWidth @click="sendComponentsVal">
           {{ $t("pages.components.send") }}
         </PlasmaButton>
@@ -125,7 +120,6 @@
     InputCustomEvent,
     RefresherCustomEvent,
     SelectCustomEvent,
-    // ToggleCustomEvent,
   } from "@ionic/vue";
   import { usePreloader } from "@/store";
   import PlasmaButton from "@/components/ui/PlasmaButton.vue";

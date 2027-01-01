@@ -1,15 +1,17 @@
 /// <reference types="cypress" />
-import { describe, it } from "vitest"
 
-describe('Material Request App', () => {
-  it('Visits the app root url', () => {
-    cy.visit('/')
-    cy.contains('ion-content')
-  })
+describe("Material Request App", () => {
+  beforeEach(() => {
+    cy.visit("/");
+  });
 
-  it('Should display main page content', () => {
-    cy.visit('/')
-    cy.get('ion-page').should('exist')
-    cy.get('ion-content').should('exist')
-  })
-})
+  it("открывает главную страницу с локалью", () => {
+    cy.location("pathname").should("match", /^\/(ru|en)\/main$/);
+    cy.get("#main-content").should("exist");
+  });
+
+  it("показывает основное содержимое главной", () => {
+    cy.get("ion-content").should("exist");
+    cy.get(".landing h1").should("be.visible");
+  });
+});

@@ -158,31 +158,19 @@
     IonListHeader,
     IonNote,
     IonSearchbar,
-    IonSpinner,
     modalController,
   } from "@ionic/vue";
   import { trashOutline } from "ionicons/icons";
-  import { computed, reactive, ref } from "vue";
-  import { useI18n } from "vue-i18n";
+  import { computed, ref } from "vue";
   import HandToolListHeader from "@/components/pagesParts/handTools/HandToolListHeader.vue";
   import MaterialHeader from "@/components/pagesParts/materials/MaterialHeader.vue";
   import PowerToolListHeader from "@/components/pagesParts/powerTools/PowerToolListHeader.vue";
-  import { useParamLabel } from "@/components/pagesParts/catalog/paramLabel";
+  import { useDictionaryPicker } from "@/mixins/useDictionaryPicker";
   import { useUnitLabel } from "@/components/pagesParts/catalog/unitLabel";
   import CutCornerBtn from "@/components/ui/CutCornerBtn.vue";
-  import DictionaryModel from "@/models/DictionaryModel";
-  import type {
-    DictionaryHandTool,
-    DictionaryMaterial,
-    DictionaryPowerTool,
-    DictionaryVariant,
-    WarehouseItemInput,
-    WarehouseItemKind,
-  } from "@/types/dto";
-  import { ITEM_KINDS } from "./itemLabels";
 
-  type PickerItem =
-    DictionaryMaterial | DictionaryHandTool | DictionaryPowerTool;
+  import type { WarehouseItemInput, WarehouseItemKind } from "@/types/dto";
+  import { ITEM_KINDS } from "./itemLabels";
 
   /** Выбранное до отправки: количество — строкой, его ещё правят. */
   type ChosenRow = {
@@ -195,33 +183,36 @@
     quantity: string;
   };
 
-  /** Результатов поиска — на экран, дальше уточняют запросом (как в нормах этапа). */
-  const PICKER_LIMIT = 20;
-
   const SECTIONS = ITEM_KINDS.map((kind) => ({ kind }));
 
-  const { t } = useI18n({ useScope: "global" });
-  const { paramLabel } = useParamLabel();
   const unitLabel = useUnitLabel();
 
   const chosen = ref<ChosenRow[]>([]);
 
-  const picker = reactive<{
-    /** Раздел, в котором открыт подбор; null — закрыт. */
-    kind: WarehouseItemKind | null;
-    q: string;
-    loading: boolean;
-    results: PickerItem[];
-    /** Позиция, у которой выбирают сборку; null — ещё ищут позицию. */
-    owner: DictionaryMaterial | DictionaryHandTool | null;
-    variants: DictionaryVariant[];
-  }>({
-    kind: null,
-    q: "",
-    loading: false,
-    results: [],
-    owner: null,
-    variants: [],
+  const {
+    picker,
+    openPicker,
+    closePicker,
+    search,
+    pickOwner,
+    pickVariant,
+    variantDetails,
+    ownerDetails,
+  } = useDictionaryPicker<WarehouseItemKind>({
+    sourceOf: (kind) => kind,
+    has,
+    addPowerTool: (kind, tool, details) => {
+      add(kind, String(tool.id), tool.name, details, "");
+    },
+    addVariant: (kind, variant, owner, details) => {
+      add(
+        kind,
+        variant.code,
+        owner.name,
+        details,
+        "unit" in owner && owner.unit ? unitLabel(owner.unit) : "",
+      );
+    },
   });
 
   const ready = computed(
@@ -232,87 +223,6 @@
 
   function rowsOf(kind: WarehouseItemKind): ChosenRow[] {
     return chosen.value.filter((row) => row.kind === kind);
-  }
-
-  function openPicker(kind: WarehouseItemKind) {
-    picker.kind = kind;
-    picker.q = "";
-    picker.owner = null;
-    picker.variants = [];
-    void search();
-  }
-
-  function closePicker() {
-    picker.kind = null;
-    picker.owner = null;
-    picker.results = [];
-    picker.variants = [];
-  }
-
-  async function search() {
-    const kind = picker.kind;
-    if (!kind) return;
-    const query = { q: picker.q, limit: PICKER_LIMIT };
-
-    picker.loading = true;
-    try {
-      const page =
-        kind === "material"
-          ? await DictionaryModel.materials(query)
-          : kind === "hand_tool"
-            ? await DictionaryModel.handTools(query)
-            : await DictionaryModel.powerTools(query);
-      // Пока искали, подбор закрыли или дописали запрос — этот ответ уже не нужен.
-      if (picker.kind !== kind || picker.q !== query.q) return;
-      picker.results = page?.items ?? [];
-    } finally {
-      picker.loading = false;
-    }
-  }
-
-  async function pickOwner(item: PickerItem) {
-    const kind = picker.kind;
-    if (!kind) return;
-
-    if (kind === "power_tool") {
-      const tool = item as DictionaryPowerTool;
-      add(kind, String(tool.id), tool.name, poweredBy(tool), "");
-      closePicker();
-      return;
-    }
-
-    const owner = item as DictionaryMaterial | DictionaryHandTool;
-    picker.owner = owner;
-    picker.variants = [];
-    picker.loading = true;
-    try {
-      const found = await DictionaryModel.variants(
-        kind === "material" ? "materials" : "hand-tools",
-        owner.id,
-      );
-      if (picker.owner !== owner) return;
-      // Удалённые из сборника сборки не предлагаем: класть на склад их незачем.
-      picker.variants = (found ?? []).filter((variant) => variant.isActive);
-    } finally {
-      picker.loading = false;
-    }
-
-    // Сборка одна — выбирать нечего.
-    if (picker.variants.length === 1) pickVariant(picker.variants[0]);
-  }
-
-  function pickVariant(variant: DictionaryVariant) {
-    const kind = picker.kind;
-    const owner = picker.owner;
-    if (!kind || !owner) return;
-    add(
-      kind,
-      variant.code,
-      owner.name,
-      variantDetails(variant),
-      "unit" in owner && owner.unit ? unitLabel(owner.unit) : "",
-    );
-    closePicker();
   }
 
   /** Уже выбранную позицию второй строкой не заводим — её количество правят в строке. */
@@ -338,28 +248,14 @@
     ];
   }
 
-  function has(kind: WarehouseItemKind, ref: string): boolean {
-    return chosen.value.some((row) => row.kind === kind && row.ref === ref);
+  function has(kind: WarehouseItemKind, ref: string | number): boolean {
+    return chosen.value.some(
+      (row) => row.kind === kind && row.ref === String(ref),
+    );
   }
 
   function drop(key: string) {
     chosen.value = chosen.value.filter((row) => row.key !== key);
-  }
-
-  function variantDetails(variant: DictionaryVariant): string {
-    return variant.params.map(paramLabel).join(" ");
-  }
-
-  function poweredBy(tool: DictionaryPowerTool): string {
-    return t(
-      `pages.catalog.power_tabs.${tool.isCorded ? "corded" : "cordless"}`,
-    );
-  }
-
-  function ownerDetails(item: PickerItem): string {
-    if ("isCorded" in item) return poweredBy(item);
-    if ("unit" in item) return unitLabel(item.unit);
-    return "";
   }
 
   /** '1,05' с мобильной клавиатуры — тоже число; ноль на склад не кладут. */

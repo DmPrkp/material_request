@@ -24,7 +24,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { IonIcon, IonItem, IonLabel, IonList } from "@ionic/vue";
+  import { IonIcon } from "@ionic/vue";
   import { NOTIFICATIONS, type NavItem } from "@/constants/nav";
   import { useNotificationStore } from "@/store/notifications";
 

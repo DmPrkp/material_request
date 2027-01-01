@@ -97,27 +97,13 @@
           <ion-text v-if="error" color="danger">
             <p>{{ error }}</p>
           </ion-text>
-          <CutCornerBtn
-            class="save_btn"
-            full-width
+          <CatalogFormActions
             :disabled="!canSave"
-            @click="save"
-          >
-            {{ $t("ui.buttons.save") }}
-          </CutCornerBtn>
-          <!-- Удаление — только тут, в форме, а не в общем списке: своё — автору, любое — админу. -->
-          <ion-button
-            v-if="currentId !== null && ownsCurrent"
-            class="delete_btn"
-            expand="block"
-            fill="clear"
-            color="danger"
-            :disabled="saving"
-            @click="remove"
-          >
-            <ion-icon slot="start" :icon="trashOutline" />
-            {{ $t("pages.catalog.delete") }}
-          </ion-button>
+            :delete-disabled="saving"
+            :can-delete="currentId !== null && ownsCurrent"
+            @save="save"
+            @delete="remove"
+          />
         </template>
 
         <!-- Аноним: только посмотреть. Запись без входа словарь всё равно не примет. -->
@@ -188,18 +174,11 @@
   import { computed, ref, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute, useRouter } from "vue-router";
-  import {
-    IonIcon,
-    IonListHeader,
-    IonNote,
-    IonSelect,
-    IonSelectOption,
-  } from "@ionic/vue";
+  import { IonIcon, IonListHeader, IonNote } from "@ionic/vue";
   import {
     addOutline,
     alertCircle,
     chevronForwardOutline,
-    trashOutline,
   } from "ionicons/icons";
   import {
     field,
@@ -218,7 +197,7 @@
     mapCopyStages,
   } from "@/components/pagesParts/catalog/technologyCopy";
   import { useUnitLabel } from "@/components/pagesParts/catalog/unitLabel";
-  import CutCornerBtn from "@/components/ui/CutCornerBtn.vue";
+  import CatalogFormActions from "@/components/pagesParts/catalog/CatalogFormActions.vue";
   import DictionaryModel from "@/models/DictionaryModel";
   import { useAuthStore } from "@/store/auth";
   import { useWorkTypesStore } from "@/store/workTypes";
@@ -613,13 +592,5 @@
 
   .stage_index {
     min-width: 2em;
-  }
-
-  .save_btn {
-    margin-top: 16px;
-  }
-
-  .delete_btn {
-    margin-top: 8px;
   }
 </style>

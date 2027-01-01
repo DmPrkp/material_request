@@ -17,6 +17,7 @@
           </ion-col>
 
           <QtyButton
+            class="cell-center"
             v-if="canEdit()"
             :icon="remove"
             @click="action(--tool.adjusted_consumption, tool)"
@@ -27,6 +28,7 @@
           </ion-col>
 
           <QtyButton
+            class="cell-center"
             v-if="canEdit()"
             :icon="add"
             @click="action(++tool.adjusted_consumption, tool)"

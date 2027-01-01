@@ -1,21 +1,19 @@
 import { mount } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import ModalActions from "@/components/ui/ModalActions.vue";
-
-vi.mock("@ionic/vue", () => {
-  const container = { template: "<div><slot /></div>" };
-  return {
-    IonFooter: container,
-    IonToolbar: container,
-    IonButton: { template: "<button type='button'><slot /></button>" },
-    IonIcon: { template: "<span />" },
-  };
-});
 
 const mountActions = (props = {}) =>
   mount(ModalActions, {
     props,
-    global: { mocks: { $t: (key: string) => key } },
+    global: {
+      mocks: { $t: (key: string) => key },
+      stubs: {
+        IonFooter: { template: "<div><slot /></div>" },
+        IonToolbar: { template: "<div><slot /></div>" },
+        IonButton: { template: "<button type='button'><slot /></button>" },
+        IonIcon: { template: "<span />" },
+      },
+    },
   });
 
 describe("ModalActions", () => {

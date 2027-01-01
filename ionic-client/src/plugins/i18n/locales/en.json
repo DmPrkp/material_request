@@ -20,6 +20,7 @@
       "back": "back",
       "add": "add",
       "remove": "remove",
+      "download": "download",
       "close": "close"
     },
     "labels": {

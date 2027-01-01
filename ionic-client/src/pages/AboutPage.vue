@@ -42,12 +42,7 @@
 </template>
 
 <script lang="ts" setup>
-  import {
-    IonAccordion,
-    IonAccordionGroup,
-    IonItem,
-    IonLabel,
-  } from "@ionic/vue";
+  import { IonAccordion, IonAccordionGroup } from "@ionic/vue";
   import { caretDownCircle } from "ionicons/icons";
   import { AboutAccordionItem } from "./types/about";
 

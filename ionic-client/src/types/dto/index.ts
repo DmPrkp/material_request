@@ -31,8 +31,6 @@ export type PowerTool = {
   params: Param[];
 };
 
-export type MergedPowerTools = Record<string, PowerTool>;
-
 export type HandTool = {
   uniqKey: string;
   id: number;
@@ -45,8 +43,6 @@ export type HandTool = {
 export type MergedHandTool = HandTool & {
   descriptions?: string[];
 };
-
-export type MergedHandTools = Record<string, MergedHandTool>;
 
 export type Material = {
   uniqKey: string;

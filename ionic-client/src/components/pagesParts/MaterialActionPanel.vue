@@ -1,36 +1,40 @@
 <template>
   <div>
-    <ion-row class="ion-justify-content-end ion-align-items-center">
+    <ion-row class="action-row ion-justify-content-end ion-align-items-center">
       <!-- Слот для кнопок, которые страница хочет поставить в этот же ряд. -->
       <slot />
 
-      <!-- WhatsApp Custom Button -->
-      <ion-col size="auto">
+      <ion-col size="auto" class="action-col">
         <ion-button
+          class="action-button whatsapp-button"
+          fill="clear"
+          aria-label="WhatsApp"
           @click="shareOnWhatsApp"
-          class="whatsapp-btn custom-btn"
-          expand="block"
         >
-          <ion-icon :icon="logoWhatsapp" slot="icon-only"></ion-icon>
+          <ion-icon :icon="logoWhatsapp" slot="icon-only" />
         </ion-button>
       </ion-col>
 
-      <!-- Telegram Custom Button -->
-      <ion-col size="auto">
+      <ion-col size="auto" class="action-col">
         <ion-button
+          class="action-button telegram-button"
+          fill="clear"
+          aria-label="Telegram"
           @click="shareOnTelegram"
-          class="telegram-btn custom-btn"
-          expand="block"
         >
-          <ion-icon :icon="paperPlaneOutline" slot="icon-only"></ion-icon>
+          <ion-icon :icon="paperPlaneOutline" slot="icon-only" />
         </ion-button>
       </ion-col>
 
-      <!-- download -->
-      <ion-col size="auto">
-        <ion-button @click="downloadPage"
-          ><ion-icon :icon="downloadOutline" slot="icon-only"></ion-icon
-        ></ion-button>
+      <ion-col size="auto" class="action-col">
+        <ion-button
+          class="action-button"
+          fill="clear"
+          :aria-label="$t('ui.buttons.download')"
+          @click="downloadPage"
+        >
+          <ion-icon :icon="downloadOutline" slot="icon-only" />
+        </ion-button>
       </ion-col>
     </ion-row>
   </div>
@@ -100,7 +104,7 @@
     if (!orderId) return;
 
     const pageUrl = createFullPath(orderId);
-    const message = "Materials to work:"; // Your custom message
+    const message = "Materials to work:";
     const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(
       pageUrl,
     )}&text=${encodeURIComponent(message)}`;
@@ -110,25 +114,33 @@
 </script>
 
 <style scoped>
-  .custom-btn {
-    --color: white;
-    --background: transparent;
+  .action-row {
+    flex-wrap: nowrap;
   }
 
-  /* WhatsApp Button */
-  .whatsapp-btn {
-    --background: #25d366;
-    --border: none;
+  .action-col {
+    padding: 2px;
   }
 
-  /* Telegram Button */
-  .telegram-btn {
-    --background: #0088cc;
-    --border: none;
+  .action-button {
+    --padding-top: 0;
+    --padding-bottom: 0;
+    --padding-start: 0;
+    --padding-end: 0;
+    width: 40px;
+    height: 40px;
+    margin: 0;
   }
 
-  /* Styling for the icon */
-  ion-icon {
-    font-size: 28px;
+  .whatsapp-button {
+    --color: #25d366;
+  }
+
+  .telegram-button {
+    --color: #0088cc;
+  }
+
+  .action-button ion-icon {
+    font-size: 26px;
   }
 </style>

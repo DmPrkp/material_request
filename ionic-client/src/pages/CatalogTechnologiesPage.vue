@@ -33,9 +33,9 @@
         </ion-label>
       </ion-item>
 
-      <ion-note v-if="!loading && !systems.length" class="ion-padding empty">
+      <EmptyListNote v-if="!loading && !systems.length">
         {{ $t("pages.catalog.empty") }}
-      </ion-note>
+      </EmptyListNote>
 
       <ion-list v-else>
         <ion-item
@@ -95,6 +95,7 @@
   import { alertCircle } from "ionicons/icons";
   import { useOwnership } from "@/components/pagesParts/catalog/ownership";
   import { useUnitLabel } from "@/components/pagesParts/catalog/unitLabel";
+  import EmptyListNote from "@/components/pagesParts/catalog/EmptyListNote.vue";
   import CutCornerBtn from "@/components/ui/CutCornerBtn.vue";
   import DictionaryModel from "@/models/DictionaryModel";
   import { useAuthStore } from "@/store/auth";
@@ -215,10 +216,3 @@
     },
   );
 </script>
-
-<style scoped>
-  .empty {
-    display: block;
-    text-align: center;
-  }
-</style>

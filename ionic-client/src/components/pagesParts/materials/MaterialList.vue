@@ -18,15 +18,6 @@
         v-if="status !== MATERIAL_LIST_STATUS.DISABLED"
       >
         <ion-col size="auto">
-          <!-- <ion-button
-            size="small"
-            @click="
-              () =>
-                setOpen(component.id, { volume: component.materials[0].volume })
-            "
-          >
-            {{ $t("ui.buttons.add") }}
-          </ion-button> -->
           <CutCornerBtn
             @click="
               () =>

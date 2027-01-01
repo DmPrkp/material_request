@@ -198,7 +198,7 @@
                       v-for="variant in picker.variants"
                       :key="variant.id"
                       button
-                      :disabled="has(section.kind, variant.id)"
+                      :disabled="has(section.kind, variant.code)"
                       @click="pickVariant(variant)"
                     >
                       <ion-label class="ion-text-wrap">
@@ -232,15 +232,7 @@
           <ion-text v-if="error" color="danger">
             <p>{{ error }}</p>
           </ion-text>
-          <CutCornerBtn
-            v-if="editable"
-            class="save_btn"
-            full-width
-            :disabled="saving"
-            @click="save"
-          >
-            {{ $t("ui.buttons.save") }}
-          </CutCornerBtn>
+          <CatalogFormActions v-if="editable" :disabled="saving" @save="save" />
         </template>
       </div>
     </ion-content>
@@ -262,7 +254,7 @@
    * технологии calc-server править не даст: сохранение сперва заводит копию
    * технологии, переносит в неё нормы всех этапов и пишет в этап копии.
    */
-  import { computed, reactive, ref, watch } from "vue";
+  import { computed, ref, watch } from "vue";
   import { useI18n } from "vue-i18n";
   import { useRoute, useRouter } from "vue-router";
   import {
@@ -280,16 +272,12 @@
     chatbubbleOutline,
     trashOutline,
   } from "ionicons/icons";
-  import CutCornerBtn from "@/components/ui/CutCornerBtn.vue";
+  import CatalogFormActions from "@/components/pagesParts/catalog/CatalogFormActions.vue";
   import { HttpError } from "@/models/BaseModel";
   import DictionaryModel, { type VariantOwner } from "@/models/DictionaryModel";
   import NormsModel from "@/models/calc/NormsModel";
   import type {
-    DictionaryHandTool,
-    DictionaryMaterial,
-    DictionaryPowerTool,
     DictionaryUnit,
-    DictionaryVariant,
     NormKind,
     StageNorm,
     StageNormsInput,
@@ -300,7 +288,7 @@
     type LocaleSuffix,
   } from "@/components/pagesParts/catalog/localeFields";
   import { useOwnership } from "@/components/pagesParts/catalog/ownership";
-  import { useParamLabel } from "@/components/pagesParts/catalog/paramLabel";
+  import { useDictionaryPicker } from "@/mixins/useDictionaryPicker";
   import {
     copyStageNorms,
     mapCopyStages,
@@ -333,9 +321,6 @@
     open: boolean;
   };
 
-  type PickerItem =
-    DictionaryMaterial | DictionaryHandTool | DictionaryPowerTool;
-
   const SECTIONS: {
     kind: NormKind;
     title: string;
@@ -363,8 +348,6 @@
     },
   ];
 
-  /** Результатов поиска в подборе — на экран, дальше уточняют запросом. */
-  const PICKER_LIMIT = 20;
   /** Электроинструмента десятки: для названий берём весь разом. */
   const POWER_TOOLS_LIMIT = 200;
 
@@ -375,7 +358,6 @@
 
   const { t, locale } = useI18n({ useScope: "global" });
   const unitLabel = useUnitLabel();
-  const { paramLabel } = useParamLabel();
 
   const emptyRows = (): Record<NormKind, Row[]> => ({
     materials: [],
@@ -428,43 +410,36 @@
     if (picker.kind !== openKind.value) closePicker();
   }
 
-  const picker = reactive<{
-    kind: NormKind | null;
-    q: string;
-    loading: boolean;
-    results: PickerItem[];
-    /** Выбранная позиция, у которой выбирают сборку; null — ещё ищут позицию. */
-    owner: DictionaryMaterial | DictionaryHandTool | null;
-    variants: DictionaryVariant[];
-  }>({
-    kind: null,
-    q: "",
-    loading: false,
-    results: [],
-    owner: null,
-    variants: [],
+  const {
+    picker,
+    openPicker,
+    closePicker,
+    search,
+    pickOwner,
+    pickVariant,
+    variantDetails,
+    poweredBy,
+    ownerDetails,
+  } = useDictionaryPicker<NormKind>({
+    sourceOf: (kind) =>
+      kind === "materials"
+        ? "material"
+        : kind === "handTools"
+          ? "hand_tool"
+          : "power_tool",
+    separator: " × ",
+    has,
+    addPowerTool: (kind, tool, details) => {
+      if (!has(kind, tool.id)) {
+        rows.value[kind].push(newRow(tool.id, tool.name, details, null));
+      }
+    },
+    addVariant: (kind, variant, owner, details) => {
+      const unit = "unit" in owner ? owner.unit : null;
+      rows.value[kind].push(newRow(variant.code, owner.name, details, unit));
+    },
   });
 
-  function variantDetails(variant: DictionaryVariant): string {
-    return variant.params.map(paramLabel).join(" × ");
-  }
-
-  function poweredBy(tool: DictionaryPowerTool): string {
-    return t(
-      `pages.catalog.power_tabs.${tool.isCorded ? "corded" : "cordless"}`,
-    );
-  }
-
-  function ownerDetails(item: PickerItem): string {
-    if ("isCorded" in item) return poweredBy(item);
-    if ("unit" in item) return unitLabel(item.unit);
-    return "";
-  }
-
-  /**
-   * Только единица позиции: «на 1 м² работ» и «на звено» уже сказаны в пояснении
-   * раздела, повторять знаменатель в каждой строке незачем.
-   */
   /**
    * Единица нормы. У материала на кубометр дописываем знаменатель: без него
    * «28 кг» в списке выглядит как расход на м², а это расход на м³ конструкции.
@@ -618,90 +593,6 @@
 
   function removeRow(kind: NormKind, row: Row) {
     rows.value[kind] = rows.value[kind].filter((item) => item !== row);
-  }
-
-  function openPicker(kind: NormKind) {
-    picker.kind = kind;
-    picker.q = "";
-    picker.owner = null;
-    picker.variants = [];
-    void search();
-  }
-
-  function closePicker() {
-    picker.kind = null;
-    picker.owner = null;
-    picker.results = [];
-    picker.variants = [];
-  }
-
-  async function search() {
-    const kind = picker.kind;
-    if (!kind) return;
-    const query = { q: picker.q, limit: PICKER_LIMIT };
-
-    picker.loading = true;
-    try {
-      const page =
-        kind === "materials"
-          ? await DictionaryModel.materials(query)
-          : kind === "handTools"
-            ? await DictionaryModel.handTools(query)
-            : await DictionaryModel.powerTools(query);
-      // Пока искали, подбор закрыли или переключили на другой раздел.
-      if (picker.kind !== kind || picker.q !== query.q) return;
-      picker.results = page?.items ?? [];
-    } finally {
-      picker.loading = false;
-    }
-  }
-
-  async function pickOwner(item: PickerItem) {
-    const kind = picker.kind;
-    if (!kind) return;
-
-    if (kind === "powerTools") {
-      const tool = item as DictionaryPowerTool;
-      if (!has(kind, tool.id))
-        rows.value[kind].push(
-          newRow(tool.id, tool.name, poweredBy(tool), null),
-        );
-      closePicker();
-      return;
-    }
-
-    const owner = item as DictionaryMaterial | DictionaryHandTool;
-    picker.owner = owner;
-    picker.variants = [];
-    picker.loading = true;
-    try {
-      const variants = await DictionaryModel.variants(
-        kind === "materials" ? "materials" : "hand-tools",
-        owner.id,
-      );
-      if (picker.owner !== owner) return;
-      // Удалённые из сборника сборки в подбор не предлагаем.
-      picker.variants = (variants ?? []).filter((variant) => variant.isActive);
-    } finally {
-      picker.loading = false;
-    }
-
-    // Сборка одна — выбирать нечего.
-    if (picker.variants.length === 1 && !has(kind, picker.variants[0].code)) {
-      pickVariant(picker.variants[0]);
-    }
-  }
-
-  function pickVariant(variant: DictionaryVariant) {
-    const kind = picker.kind;
-    const owner = picker.owner;
-    if (!kind || !owner || has(kind, variant.code)) return;
-
-    const unit = "unit" in owner ? owner.unit : null;
-    rows.value[kind].push(
-      newRow(variant.code, owner.name, variantDetails(variant), unit),
-    );
-    closePicker();
   }
 
   /** '1,05' с мобильной клавиатуры — тоже число. */
@@ -866,9 +757,5 @@
 
   .picker {
     padding: 8px 0;
-  }
-
-  .save_btn {
-    margin-top: 16px;
   }
 </style>
