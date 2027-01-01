@@ -1,11 +1,22 @@
 import BaseCalcModel from "./BaseCalcModel";
-import type { CalcOption } from "@/types/dto";
+import type { CalcOption, CalcResponseDTO } from "@/types/dto";
 
-/**
- * Расчёт в calc-server. Пока здесь только параметры технологии: сам расчёт
- * страница материалов отправляет сама — ей нужен свой разбор ошибки.
- */
 export default class CalcModel extends BaseCalcModel {
+  /** Расчёт материалов по объёмам этапов, числу звеньев и параметрам технологии. */
+  static calculate(
+    system: string,
+    body: {
+      components: Record<string, number>;
+      crew: number;
+      options: number[];
+    },
+  ) {
+    return this.post<CalcResponseDTO[]>({
+      params: `/calc/${system}`,
+      body,
+    });
+  }
+
   /**
    * Чем технология умеет различаться: толщина перегородки и подобное. Этапы
    * передаём сами — calc-server технологию не знает, она живёт в словаре.

@@ -121,6 +121,7 @@
   import { useRoute, useRouter } from "vue-router";
 
   import {
+    alertController,
     InputCustomEvent,
     RefresherCustomEvent,
     SelectCustomEvent,
@@ -132,6 +133,9 @@
   import { CALCULATOR_KEY, seoPages } from "@/router/constants";
   import type { Locale } from "@/types";
   import CalcModel from "@/models/calc/CalcModel";
+  import Zayavka from "@/models/zayavka";
+  import { addKey } from "@/models/zayavka/anonymousKeys";
+  import { calcToZayavka } from "@/components/pagesParts/materials/calcToZayavka";
   import DictionaryModel from "@/models/DictionaryModel";
   import type {
     CalcOption,
@@ -158,7 +162,7 @@
   const options = ref<CalcOption[]>([]);
   const chosen = reactive<Record<string, number>>({});
 
-  const { t, locale } = useI18n({ useScope: "global" });
+  const { t, te, locale } = useI18n({ useScope: "global" });
   const unitLabel = useUnitLabel();
   const { translate, calcParamLabel } = useParamLabel();
   /** Единица объёма технологии из словаря (Технологии работ → форма). */
@@ -305,22 +309,50 @@
     immediate: true,
   });
 
-  function sendComponentsVal() {
+  let creating = false;
+
+  /** Единица и из расчёта (m2/pcs), и уже переведённая из сохранённой заявки. */
+  function measureLabel(measure: string): string {
+    const key = `measure.${measure}`;
+    return te(key) ? t(key) : measure;
+  }
+
+  async function sendComponentsVal() {
+    if (creating) return;
+
+    const system = String(route.params.system);
     const components = Object.fromEntries(
       stages.value.map((stage) => [String(stage.id), volumes[stage.id] ?? 0]),
     );
-
     const selected = Object.values(chosen);
 
-    router.push({
-      name: "material-list",
-      query: {
-        components: JSON.stringify(components),
+    creating = true;
+    preloader.setPreloader(true);
+    try {
+      const calculated = await CalcModel.calculate(system, {
+        components,
         crew: crew.value,
-        // Только когда есть что выбирать: иначе в ссылке висел бы пустой параметр.
-        ...(selected.length ? { options: selected.join(",") } : {}),
-      },
-    });
+        options: selected,
+      });
+      const data = calcToZayavka(system, calculated, measureLabel);
+      const created = await new Zayavka(data).create();
+      if (created.key) addKey(created.id, created.key);
+
+      await router.push({
+        name: "zayavka",
+        params: { zayavka: created.id },
+      });
+    } catch (error) {
+      console.error(error);
+      const alert = await alertController.create({
+        header: t("pages.materials.calc_error"),
+        buttons: [t("ui.buttons.close")],
+      });
+      await alert.present();
+    } finally {
+      creating = false;
+      preloader.setPreloader(false);
+    }
   }
 
   // ionic functions

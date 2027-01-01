@@ -1,1 +1,1 @@
-export type MaterialListStatus = "NEW" | "EDITED" | "DISABLED";
+export type MaterialListStatus = "EDITED" | "DISABLED";

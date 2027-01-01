@@ -53,7 +53,7 @@ export class ZayavkaController {
     return this.zayavkaService.put(id, body, user, key);
   }
 
-  /** Права — как у PUT; ничью удаляет тот, у кого ключ. Групповое удаление в списке — по одной. */
+  /** Мягкое удаление, права — как у PUT. Групповое удаление в списке — по одной. */
   @Delete(':id')
   @HttpCode(204)
   remove(

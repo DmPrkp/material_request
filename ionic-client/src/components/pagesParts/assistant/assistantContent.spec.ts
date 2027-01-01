@@ -4,14 +4,12 @@ import { assistantContentParts } from "./assistantContent";
 describe("assistantContentParts", () => {
   it("превращает относительную Markdown-ссылку в кликабельную часть", () => {
     expect(
-      assistantContentParts(
-        "[Открыть заявку №60](/ru/calculator/roof/folded_seam_roof/materialList?components=%7B%2254%22%3A10%7D&crew=1&zayavka=60)",
-      ),
+      assistantContentParts("[Открыть заявку №60](/ru/zayavka/60)"),
     ).toEqual([
       {
         kind: "link",
         text: "Открыть заявку №60",
-        href: "/ru/calculator/roof/folded_seam_roof/materialList?components=%7B%2254%22%3A10%7D&crew=1&zayavka=60",
+        href: "/ru/zayavka/60",
       },
     ]);
   });

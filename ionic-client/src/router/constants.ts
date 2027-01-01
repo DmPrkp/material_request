@@ -268,13 +268,11 @@ const seoPages: SeoPages = {
 };
 
 /**
- * Страницы не для поиска: личные (заявка по id, склады), служебные и расчёт с
- * объёмами в query — у него нет своего содержания без чужих параметров.
+ * Страницы не для поиска: личные (заявка по id, склады) и служебные.
  * Имена роутов из router/index.ts.
  */
 const NOINDEX_ROUTES = new Set([
   "zayavka",
-  "material-list",
   "warehouses",
   "holdings",
   "on-hand",

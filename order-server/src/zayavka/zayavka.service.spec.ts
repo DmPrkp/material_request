@@ -112,7 +112,7 @@ describe('ZayavkaService', () => {
     await expect(service.put(3, data, undefined, 'secret')).rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it('удаляет автор, админ и владелец ключа — по тем же правам, что правка', async () => {
+  it('мягко удаляет автор, админ и владелец ключа — строки остаются с deleted_at', async () => {
     await seed([
       { id: 3, user: 7 },
       { id: 4, user: 8 },
@@ -124,7 +124,32 @@ describe('ZayavkaService', () => {
     await expect(service.remove(5, undefined, 'wrong')).rejects.toBeInstanceOf(ForbiddenException);
     await service.remove(5, undefined, 'secret');
     await expect(service.remove(9, author)).rejects.toBeInstanceOf(NotFoundException);
-    expect(await db.select().from(zayavki)).toEqual([]);
+
+    const rows = await db.select().from(zayavki).orderBy(zayavki.id);
+    expect(rows.map((row) => row.id)).toEqual([3, 4, 5]);
+    expect(rows.every((row) => row.deletedAt instanceof Date)).toBe(true);
+    expect(rows.every((row) => row.data)).toBe(true);
+  });
+
+  it('удалённая заявка скрыта из списков и по id, не правится, не забирается и не удаляется повторно', async () => {
+    await seed([
+      { id: 1, user: 7 },
+      { id: 2, user: null, editKeyHash: hash('secret') },
+      { id: 3, user: 7 },
+    ]);
+    await service.remove(1, author);
+    await service.remove(2, undefined, 'secret');
+
+    expect(await service.getAll(author).then((rows) => rows.map((r) => r.id))).toEqual([3]);
+    expect(await service.lookup([1, 2, 3]).then((rows) => rows.map((r) => r.id))).toEqual([3]);
+    await expect(service.get(1)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.put(1, data, author)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.remove(1, author)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.remove(2, undefined, 'secret')).rejects.toBeInstanceOf(NotFoundException);
+
+    expect((await service.claim(author, [{ id: 2, key: 'secret' }])).claimed).toEqual([]);
+    expect((await byId(2)).user).toBeNull();
+    expect((await db.select().from(zayavki)).length).toBe(3);
   });
 
   it('список — только свои, и у админа тоже; по ids — любые, новые сверху', async () => {

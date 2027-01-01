@@ -211,14 +211,6 @@ const routes: Array<RouteRecordRaw> = [
                 name: "system",
                 component: () => import("@/pages/ComponentsPage.vue"),
                 meta: { requiresAuth: true },
-                children: [
-                  {
-                    path: "materialList",
-                    name: "material-list",
-                    component: () => import("@/pages/MaterialListPage.vue"),
-                    meta: { requiresAuth: true },
-                  },
-                ],
               },
             ],
           },

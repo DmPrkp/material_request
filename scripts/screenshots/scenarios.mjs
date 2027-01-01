@@ -60,17 +60,15 @@ export const SCENARIOS = [
         await setIonInput(page, '.crew-item ion-input', '2');
       },
       async ({ page, go, t, state }) => {
-        // Расчёт сам сохраняется заявкой. Первый раз за прогон жмём «Рассчитать» и
-        // запоминаем адрес с id заявки, дальше открываем его: иначе каждая
+        // Расчёт сам сохраняется заявкой и ведёт на /zayavka/:id. Первый раз за прогон
+        // жмём «Рассчитать» и запоминаем id, дальше открываем её: иначе каждая
         // локаль и тема заводили бы у демо-пользователя ещё одну заявку.
-        if (state.materialList) {
-          await go(state.materialList);
+        if (state.zayavkaId) {
+          await go(`/zayavka/${state.zayavkaId}`);
         } else {
           await page.getByText(t('pages.components.send'), { exact: true }).click();
-          await page.waitForURL(/\/materialList\?.*zayavka=\d+/);
-          const url = new URL(page.url());
-          state.zayavkaId = url.searchParams.get('zayavka');
-          state.materialList = url.pathname.replace(/^\/[^/]+/, '') + url.search;
+          await page.waitForURL(/\/zayavka\/\d+$/);
+          state.zayavkaId = page.url().match(/\/zayavka\/(\d+)$/)[1];
         }
       },
     ],

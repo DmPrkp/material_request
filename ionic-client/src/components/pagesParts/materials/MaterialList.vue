@@ -55,7 +55,7 @@
 
   type ClearedComponent = { id: number; materials: Material[]; title: string };
 
-  const { t } = useI18n({ useScope: "global" });
+  const { t, te } = useI18n({ useScope: "global" });
 
   const props = defineProps<{
     components: MaterialListDTO[];
@@ -64,7 +64,7 @@
 
   const emit = defineEmits(["update"]);
 
-  /** DISABLED — сохранённая заявка: только чтение, и модалку правки не открываем. */
+  /** DISABLED — чужая заявка: только чтение, и модалку правки не открываем. */
   const readonly = computed(
     () => props.status === MATERIAL_LIST_STATUS.DISABLED,
   );
@@ -95,13 +95,14 @@
           id: m.id,
           // Название этапа уже на языке запроса — его отдаёт расчёт из словаря.
           title: m.title,
-          materials: m.materials.map((m) => ({
-            ...m,
-            measure:
-              props.status === MATERIAL_LIST_STATUS.DISABLED
-                ? m.measure
-                : t(`measure.${m.measure}`),
-          })),
+          materials: m.materials.map((m) => {
+            // В сохранённой заявке единица уже переведена («шт»), в расчёте — код (pcs).
+            const key = `measure.${m.measure}`;
+            return {
+              ...m,
+              measure: te(key) ? t(key) : m.measure,
+            };
+          }),
         }));
       unfilled.value =
         props.status === MATERIAL_LIST_STATUS.DISABLED

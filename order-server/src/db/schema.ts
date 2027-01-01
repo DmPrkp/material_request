@@ -26,6 +26,8 @@ export const zayavki = pgTable(
       .notNull()
       .defaultNow()
       .$onUpdate(() => new Date()),
+    // Мягкое удаление: строка остаётся в базе, но скрыта из списков и запросов по id.
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
   },
   (t) => [
     // Список «мои заявки» и чистка ничьих ищут по автору.

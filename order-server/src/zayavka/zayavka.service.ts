@@ -128,15 +128,24 @@ export class ZayavkaService implements OnModuleInit, OnModuleDestroy {
     return toPublic(updated);
   }
 
-  /** Удаление — по тем же правам, что правка: своя, любая для админа, ничья по ключу. */
+  /**
+   * Мягкое удаление — по тем же правам, что правка: своя, любая для админа, ничья по ключу.
+   * Строка остаётся в базе с deleted_at, а для всех чтений и повторных операций это 404.
+   */
   async remove(id: number, author?: AuthUser, key?: string): Promise<void> {
     await this.findWritable(id, author, key);
-    await this.db.delete(zayavki).where(eq(zayavki.id, id));
+    await this.db
+      .update(zayavki)
+      .set({ deletedAt: new Date() })
+      .where(and(eq(zayavki.id, id), isNull(zayavki.deletedAt)));
   }
 
-  /** Свою правит автор, любую — админ, ничью — тот, у кого ключ; иначе 403, нет такой — 404. */
+  /** Свою правит автор, любую — админ, ничью — тот, у кого ключ; иначе 403, нет такой (или удалена) — 404. */
   private async findWritable(id: number, author?: AuthUser, key?: string): Promise<Zayavka> {
-    const [existing] = await this.db.select().from(zayavki).where(eq(zayavki.id, id));
+    const [existing] = await this.db
+      .select()
+      .from(zayavki)
+      .where(and(eq(zayavki.id, id), isNull(zayavki.deletedAt)));
     if (!existing) throw new NotFoundException();
 
     const allowed =
@@ -146,19 +155,19 @@ export class ZayavkaService implements OnModuleInit, OnModuleDestroy {
     return existing;
   }
 
-  /** Только свои — и у админа тоже: список это «мои заявки», а не обзор чужих. */
+  /** Только свои и не удалённые — и у админа тоже: список это «мои заявки», а не обзор чужих. */
   async getAll(author: AuthUser): Promise<PublicZayavka[]> {
     const rows = await this.db
       .select()
       .from(zayavki)
-      .where(eq(zayavki.user, author.id))
+      .where(and(eq(zayavki.user, author.id), isNull(zayavki.deletedAt)))
       .orderBy(desc(zayavki.id));
     return rows.map(toPublic);
   }
 
   /**
    * Список без входа: браузер помнит id своих ничьих заявок. Открыто, как и GET /:id, —
-   * по id заявку и так откроет любой, у кого ссылка. Удалённых чисткой просто нет в ответе.
+   * по id заявку и так откроет любой, у кого ссылка. Удалённых просто нет в ответе.
    */
   async lookup(ids: number[]): Promise<PublicZayavka[]> {
     if (ids.length > MAX_LOOKUP_IDS) throw new BadRequestException(`не больше ${MAX_LOOKUP_IDS} id`);
@@ -166,7 +175,7 @@ export class ZayavkaService implements OnModuleInit, OnModuleDestroy {
     const rows = await this.db
       .select()
       .from(zayavki)
-      .where(inArray(zayavki.id, ids))
+      .where(and(inArray(zayavki.id, ids), isNull(zayavki.deletedAt)))
       .orderBy(desc(zayavki.id));
     return rows.map(toPublic);
   }
@@ -183,7 +192,7 @@ export class ZayavkaService implements OnModuleInit, OnModuleDestroy {
     const rows = await this.db
       .select({ id: zayavki.id, editKeyHash: zayavki.editKeyHash })
       .from(zayavki)
-      .where(and(inArray(zayavki.id, ids), isNull(zayavki.user)));
+      .where(and(inArray(zayavki.id, ids), isNull(zayavki.user), isNull(zayavki.deletedAt)));
     const claimable = rows.filter((row) => keyMatches(row, items.find((item) => item.id === row.id)?.key));
     if (!claimable.length) return { claimed: [] };
 
@@ -192,13 +201,16 @@ export class ZayavkaService implements OnModuleInit, OnModuleDestroy {
     const claimed = await this.db
       .update(zayavki)
       .set({ user: author.id, editKeyHash: null })
-      .where(and(inArray(zayavki.id, claimableIds), isNull(zayavki.user)))
+      .where(and(inArray(zayavki.id, claimableIds), isNull(zayavki.user), isNull(zayavki.deletedAt)))
       .returning({ id: zayavki.id });
     return { claimed: claimed.map((row) => row.id) };
   }
 
   async get(id: number): Promise<PublicZayavka> {
-    const [row] = await this.db.select().from(zayavki).where(eq(zayavki.id, id));
+    const [row] = await this.db
+      .select()
+      .from(zayavki)
+      .where(and(eq(zayavki.id, id), isNull(zayavki.deletedAt)));
     if (!row) throw new NotFoundException();
     return toPublic(row);
   }

@@ -59,39 +59,21 @@
       </ion-row>
     </ion-item>
   </ion-content>
-  <ion-footer>
-    <ion-toolbar>
-      <ion-row>
-        <ion-col size="2">
-          <ion-button v-if="isDelete()" expand="block" @click="remove()"
-            ><ion-icon slot="icon-only" :icon="trashBin"></ion-icon
-          ></ion-button>
-        </ion-col>
-        <ion-col size="5">
-          <ion-button
-            v-if="!isDelete()"
-            fill="outline"
-            expand="block"
-            @click="confirm()"
-            >{{ $t(`ui.buttons.save`) }}</ion-button
-          >
-        </ion-col>
-        <ion-col size="5">
-          <ion-button expand="block" fill="clear" @click="cancel()">{{
-            $t(`ui.buttons.cancel`)
-          }}</ion-button>
-        </ion-col>
-      </ion-row>
-    </ion-toolbar>
-  </ion-footer>
+  <ModalActions
+    :show-save="!isDelete()"
+    :show-delete="isDelete()"
+    @remove="remove"
+    @save="confirm"
+    @cancel="cancel"
+  />
 </template>
 
 <script lang="ts" setup>
   import { PowerTool } from "@/types/dto";
   import { IonInputCustomEvent } from "@ionic/core";
   import { modalController } from "@ionic/vue";
-  import { trashBin } from "ionicons/icons";
   import { ref } from "vue";
+  import ModalActions from "@/components/ui/ModalActions.vue";
 
   const props = defineProps<{
     powerTool: PowerTool;

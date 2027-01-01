@@ -111,7 +111,7 @@ export const TABLES: TableDef[] = [
     from: 'zayavki',
     // Ключ правки ничьей заявки — только признак: хеш ничего не скажет, а светить его незачем.
     select: `id, user_id, data->>'name' AS name, data->>'system' AS system,
-             edit_key_hash IS NOT NULL AS has_edit_key, created_at, updated_at, data`,
+             edit_key_hash IS NOT NULL AS has_edit_key, created_at, updated_at, deleted_at, data`,
     refs: { user_id: 'user' },
   },
 

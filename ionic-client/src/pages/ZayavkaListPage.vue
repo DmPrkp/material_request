@@ -76,6 +76,12 @@
             button
             :detail="false"
             @click="onRowClick(zayavka.id)"
+            @pointerdown="longPress.start(zayavka.id, $event)"
+            @pointermove="longPress.move($event)"
+            @pointerup="longPress.cancel()"
+            @pointercancel="longPress.cancel()"
+            @pointerleave="longPress.cancel()"
+            @contextmenu.prevent
           >
             <ion-grid>
               <ion-row>
@@ -142,6 +148,7 @@
     removeKeys,
   } from "@/models/zayavka/anonymousKeys";
   import { mergeZayavki } from "@/models/zayavka/mergeZayavki";
+  import { createLongPress } from "@/components/pagesParts/longPress";
   import { claimAnonymous } from "@/models/zayavka/claimAnonymous";
   import DictionaryModel from "@/models/DictionaryModel";
   import { useAuthStore } from "@/store/auth";
@@ -165,7 +172,7 @@
   import CutCornerBtn from "@/components/ui/CutCornerBtn.vue";
   import TitledDivider from "@/components/ui/TitledDivider.vue";
   import { alertCircle, checkbox, squareOutline } from "ionicons/icons";
-  import { computed, onMounted, ref, watch } from "vue";
+  import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
   import { useRoute, useRouter } from "vue-router";
   import { useI18n } from "vue-i18n";
 
@@ -316,11 +323,25 @@
   }
 
   /**
+   * Долгое нажатие (секунда) — вход в режим правки сразу с выбранной строкой.
+   * В самом режиме правки долгое нажатие ничего отдельного не делает: обычный клик
+   * там и так переключает чекбокс.
+   */
+  const longPress = createLongPress<number>((id) => {
+    if (editing.value) return;
+    editing.value = true;
+    selected.value = new Set([id]);
+  });
+  onBeforeUnmount(longPress.cancel);
+
+  /**
    * В режиме правки строка целиком — переключатель: по чекбоксу на телефоне не
    * попасть. Чекбокс — иконка, а не ion-checkbox: тот внутри ion-item становится
    * вводом строки, получает её клик и переключал бы выделение второй раз.
+   * Click после сработавшего долгого нажатия пропускаем — строка уже выбрана.
    */
   function onRowClick(id: number) {
+    if (longPress.consumeClick()) return;
     if (!editing.value) return openItem(id);
     const next = new Set(selected.value);
     if (!next.delete(id)) next.add(id);
@@ -528,6 +549,14 @@
 
   .table-header .col-check {
     cursor: pointer;
+  }
+
+  /* Без этого iOS на секунду удержания показывает callout/выделяет текст вместо
+     входа в режим правки. */
+  .zayavka-row {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
 
   .zayavka-row.selected {

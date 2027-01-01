@@ -78,6 +78,8 @@ export type MaterialRequestDTO = {
   createdAt: string;
   updatedAt: string;
   id: number;
+  /** id автора; null — заявка без входа (правится ключом из anonymousKeys). */
+  user?: number | null;
   userId?: number | null;
 };
 
@@ -86,6 +88,7 @@ export type StoredMaterialRequestDTO = {
   createdAt: string;
   updatedAt: string;
   id: number;
+  user?: number | null;
 };
 
 export type { AuthResponse, RegisterPayload, UserProfile } from "./auth";

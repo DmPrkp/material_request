@@ -110,41 +110,20 @@
       </ion-col>
     </ion-row>
   </ion-content>
-  <ion-footer>
-    <ion-toolbar>
-      <ion-row>
-        <ion-col size="2">
-          <ion-button
-            v-if="getModalType() === 'edit'"
-            expand="block"
-            @click="remove()"
-            ><ion-icon slot="icon-only" :icon="trashBin"></ion-icon
-          ></ion-button>
-        </ion-col>
-        <ion-col size="5">
-          <ion-button
-            fill="outline"
-            expand="block"
-            @click="confirm(getModalType() === 'edit' ? 'edit' : 'add')"
-            >{{ $t(`ui.buttons.save`) }}</ion-button
-          >
-        </ion-col>
-        <ion-col size="5">
-          <ion-button expand="block" fill="clear" @click="cancel()">{{
-            $t(`ui.buttons.cancel`)
-          }}</ion-button>
-        </ion-col>
-      </ion-row>
-    </ion-toolbar>
-  </ion-footer>
+  <ModalActions
+    :show-delete="getModalType() === 'edit'"
+    @remove="remove"
+    @save="confirm(getModalType() === 'edit' ? 'edit' : 'add')"
+    @cancel="cancel"
+  />
 </template>
 
 <script lang="ts" setup>
   import { Material } from "@/types/dto";
   import { IonInputCustomEvent, IonPickerCustomEvent } from "@ionic/core";
   import { modalController } from "@ionic/vue";
-  import { trashBin } from "ionicons/icons";
   import { ref } from "vue";
+  import ModalActions from "@/components/ui/ModalActions.vue";
   import { materialTotal, roundConsumption } from "./materialTotal";
 
   const props = defineProps<{

@@ -47,9 +47,8 @@
   import { useRoute, useRouter } from "vue-router";
 
   /**
-   * Сохранять вручную больше нечего: страница расчёта пишет заявку сама
-   * (useZayavkaAutosave). Ссылке для мессенджера нужен id — его отдаёт ensureSaved,
-   * а на странице готовой заявки он уже есть в props.id.
+   * Сохранять вручную больше нечего: страница заявки пишет её сама (useZayavkaAutosave).
+   * Ссылке для мессенджера нужен id из props.id и запись свежих правок через ensureSaved.
    */
   const props = defineProps<{
     materials: ResultMaterialsDTO;
@@ -61,7 +60,9 @@
   const router = useRouter();
 
   async function shareableId(): Promise<number | undefined> {
-    return props.id ?? (await props.ensureSaved?.());
+    // Сначала дожидаемся записи правок: иначе по ссылке откроют заявку до правок.
+    const savedId = await props.ensureSaved?.();
+    return props.id ?? savedId;
   }
 
   function createFullPath(orderId: number): string {
