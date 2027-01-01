@@ -43,9 +43,11 @@
 незакрытые адресованные заявки переназначаются на общий список (`approver_id = null`).
 Просмотр списка принимающих открыт любому вошедшему, чтобы заявитель мог выбрать человека.
 
-Push и история уведомлений — через user-server (`POST /user/api/v1/internal/notifications`
-и `GET .../internal/user-names` мимо nginx, клиент `user-server.client.ts`). Отказ user-server
-или push логируется, но не откатывает уже сохранённую заявку. Уведомление ведёт на
+Push и история уведомлений — через notification-server (`POST /notification/api/v1/internal/notifications`
+мимо nginx, клиент `notification.client.ts`, `NotificationClient`). Имена пользователей для текста
+уведомления берутся через user-server (`GET /user/api/v1/internal/user-names` мимо nginx, клиент
+`user-server.client.ts`, `UserServerClient`). Отказ notification-server, user-server или push
+логируется, но не откатывает уже сохранённую заявку. Уведомление ведёт на
 `/{locale}/companies`, где на странице компаний живут входящие и исходящие заявки.
 
 | действие                     | own | manage | review / store |

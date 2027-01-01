@@ -31,19 +31,12 @@
   `user`. Там же, а не в своей базе, ради настоящего FK на автора: между базами ссылок нет.
   Автор — из токена; ручка **не** `@Public` (открытая набралась бы мусором), поэтому гостю
   клиент показывает почту вместо формы. Ручки чтения нет — обращения читает админка напрямую.
-- **Web Push для PWA** — `notifications`: таблицы `push_subscriptions` и `notifications`, обе
-  с FK на пользователя. `GET /notifications/public-key` открыт (публичный VAPID-ключ секретом
-  не является), подписки и история — только по JWT. `NotificationsService.sendToUser()` сохраняет
-  запись и шлёт её на все устройства пользователя через `web-push`; `404/410` удаляют endpoint,
-  прочие ошибки идут в общий лог и не роняют бизнес-операцию. Подписка сама по себе push не
-  отправляет. Ключи `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` и контакт `VAPID_SUBJECT` получает
-  только user-server; пару не менять без повторной подписки клиентов. Массовая отправка — `sendToUsers`.
-  Уведомление может нести действие `actionType` + `actionId` (пара целиком, сейчас —
-  `company_join_request` с id заявки). Скрытие/решение по уведомлению — мягкое удаление:
-  `DELETE /notifications/:id` ставит `deleted_at` (строка остаётся в БД), а `GET /notifications`
-  отдаёт только записи с `deleted_at IS NULL`.
+- **Web Push и история уведомлений живут в `notification-server`** (порт 4950, база `notification`,
+  VAPID только у него). user-server подписок и истории больше не хранит: старые таблицы удалены
+  досылающей миграцией `0007_drop_web_push.sql` без переноса данных. На nginx старый префикс
+  `/user/api/v1/notifications` временно проксируется в новый сервис для уже открытых вкладок.
 - **Внутренние ручки для сервисов** — `InternalController` (`src/internal/`): `GET
-  /internal/user-names?ids=` и `POST /internal/notifications` (`userIds`, `title`, `message`,
-  `url`). Они `@Public()`, потому что JWT конечного пользователя у вызывающего сервиса нет;
-  снаружи закрыты в nginx (`location ^~ /user/api/v1/internal/` → `404`), ходить напрямую на
-  `http://user-server:4200/user/api/v1/internal/...`.
+  /internal/user-names?ids=`. Она `@Public()`, потому что JWT конечного пользователя у вызывающего
+  сервиса нет; снаружи закрыта в nginx (`location ^~ /user/api/v1/internal/` → `404`), ходить напрямую
+  на `http://user-server:4200/user/api/v1/internal/...`. Старый `POST /internal/notifications`
+  оставлен временным HTTP-прокси в `notification-server` на время rolling update.

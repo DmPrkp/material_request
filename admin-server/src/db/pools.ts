@@ -4,12 +4,20 @@ import { Pool, type QueryResult, types } from 'pg';
 import { STATS_DATABASE, statsConfig } from '~/visits/visits.service';
 
 /**
- * Все шесть баз проекта. Имена — как их заводит db/init/01-create-databases.sh
+ * Базы проекта. Имена — как их заводит db/init/01-create-databases.sh
  * (calc — из POSTGRES_DB); другой набор на каком-то стенде переопределяется ADMIN_DATABASE_<NAME>.
  * Не ADMIN_DB_<NAME>: для базы user это ADMIN_DB_USER — логин роли, и пул user уезжал в базу
  * с именем логина.
  */
-export const DATABASES = ['user', 'company', 'warehouse', 'order', 'dictionary', 'calc'] as const;
+export const DATABASES = [
+  'user',
+  'company',
+  'warehouse',
+  'order',
+  'dictionary',
+  'calc',
+  'notification',
+] as const;
 /** stats — своя база админки (visits/), читается её же пользователем, не read-only ролью. */
 export type DbName = (typeof DATABASES)[number] | 'stats';
 

@@ -17,8 +17,8 @@ docker compose -f compose.dev.yaml -p matli-dev watch
 - **`.env` в корне** (`cp .env.example .env`) — все секреты стека; каждому сервису compose отдаёт
   только его переменные. Без `POSTGRES_USER`/`POSTGRES_PASSWORD`/`JWT_SECRET` не стартует.
   `JWT_SECRET` получают только user-server (подписывает) и nginx (проверяет). Для Web Push
-  нужны `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT`; их получает только user-server,
-  публичный ключ клиент читает через API. Пару VAPID сохраняем постоянной: смена требует новой
+  нужны `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT`; их получает только
+  notification-server, публичный ключ клиент читает через API `/notification/api/v1`. Пару VAPID сохраняем постоянной: смена требует новой
   подписки браузеров.
 - **Демо-данные** — `node scripts/seed/seed.mjs` (`--help`): 30 пользователей `demo01…` /
   `demo123`, компании, склады, заявки. Всё принадлежит `demo01`, под ним видно всё.
@@ -81,6 +81,7 @@ Docker руками: проверить `sudo midclt call docker.status`; для
 | [dictionary-server](dictionary-server/AGENT.md) | 4300 | `/dict/api/v1` | Drizzle | справочник позиций, сборок, технологий |
 | [warehouse-server](warehouse-server/AGENT.md) | 4400 | `/warehouse/api/v1` | Drizzle | склады, их содержимое, «на руках» |
 | [company-server](company-server/AGENT.md) | 4500 | `/company/api/v1` | Drizzle | компании и роли участников |
+| [notification-server](notification-server/AGENT.md) | 4950 | `/notification/api/v1` | Drizzle | подписки, история, очередь Web Push |
 | [mail-server](mail-server/AGENT.md) | 4700 | `/mail/api/v1` | — | письма: шаблоны и отправка через релей |
 | [ai-server](private-services/ai-server/AGENT.md) | 4800 | `/ai/api/v1` | Drizzle | ИИ-ассистент и серверные диалоги |
 | [admin-server](admin-server/AGENT.md) | 4600 | `/admin/api/v1` | все базы, R/O | админка разработчика |
@@ -89,7 +90,7 @@ Docker руками: проверить `sudo midclt call docker.status`; для
 
 ## Сквозные правила
 
-- **Одна СУБД, семь баз — межбазовых JOIN и FK нет.** Ссылки между базами — по значению:
+- **Одна СУБД, восемь пользовательских баз (плюс служебная `stats` админки) — межбазовых JOIN и FK нет.** Ссылки между базами — по значению:
   материал и ручной инструмент — по **коду сборки** (`buildVariantCode`: «позиция:значения
   параметров»), электроинструмент — по id (сборок нет). Код, а не id, намеренно: перепишут
   параметры — код сменится, и норма/остаток отвяжутся, а не достанутся молча другому

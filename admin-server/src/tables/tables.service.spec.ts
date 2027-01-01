@@ -71,6 +71,26 @@ describe('TablesService.rows', () => {
     expect(powerCall[2]).toEqual([['12']]);
   });
 
+  it('таблицы notification не выводят dedupe_key и секреты push-подписок', () => {
+    const byKey = new Map(TABLES.map((t) => [t.key, t]));
+    const expected = [
+      ['notification.notifications', 'notifications'],
+      ['notification.push_subscriptions', 'push_subscriptions'],
+      ['notification.delivery_jobs', 'delivery_jobs'],
+    ] as const;
+
+    for (const [key, from] of expected) {
+      const table = byKey.get(key);
+      expect(table).toMatchObject({ db: 'notification', group: 'Уведомления', from, orderBy: 'id DESC' });
+      expect(table?.refs).toEqual({ user_id: 'user' });
+      expect(table?.select).toBeTruthy();
+      for (const secret of ['endpoint', 'p256dh', 'auth']) {
+        expect(table?.select).not.toContain(secret);
+      }
+    }
+    expect(byKey.get('notification.notifications')?.select).not.toContain('dedupe_key');
+  });
+
   it('у каждой таблицы реестра уникальный ключ, а ссылки — на известные виды', () => {
     expect(new Set(TABLES.map((t) => t.key)).size).toBe(TABLES.length);
     for (const table of TABLES) {

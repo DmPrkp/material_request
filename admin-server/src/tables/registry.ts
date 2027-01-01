@@ -232,6 +232,40 @@ export const TABLES: TableDef[] = [
   },
 
   {
+    key: 'notification.notifications',
+    db: 'notification',
+    group: 'Уведомления',
+    title: 'Уведомления',
+    from: 'notifications',
+    // dedupe_key — служебный ключ дедупликации, в админке не нужен.
+    select: 'id, user_id, title, message, url, action_type, action_id, actions, deleted_at, created_at',
+    orderBy: 'id DESC',
+    refs: { user_id: 'user' },
+  },
+  {
+    key: 'notification.push_subscriptions',
+    db: 'notification',
+    group: 'Уведомления',
+    title: 'Push-подписки',
+    from: 'push_subscriptions',
+    // endpoint/p256dh/auth — секреты подписки на push, наружу не отдаём.
+    select: 'id, user_id, locale, created_at, updated_at',
+    orderBy: 'id DESC',
+    refs: { user_id: 'user' },
+  },
+  {
+    key: 'notification.delivery_jobs',
+    db: 'notification',
+    group: 'Уведомления',
+    title: 'Задачи доставки',
+    from: 'delivery_jobs',
+    select:
+      'id, user_id, notification_id, status, attempts, next_attempt_at, last_error, created_at, updated_at',
+    orderBy: 'id DESC',
+    refs: { user_id: 'user' },
+  },
+
+  {
     key: 'dict.seed_history',
     db: 'dictionary',
     group: 'Служебное',

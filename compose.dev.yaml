@@ -99,9 +99,7 @@ services:
       LOG_DIR: /var/log/matli
       JWT_SECRET: ${JWT_SECRET:?нет в .env}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-}
-      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:?нет в .env}
-      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:?нет в .env}
-      VAPID_SUBJECT: ${VAPID_SUBJECT:?нет в .env}
+      NOTIFICATION_SERVER_URL: http://notification-server:4950/notification/api/v1
       DEFAULT_ADMIN_LOGIN: ${DEFAULT_ADMIN_LOGIN:-}
       DEFAULT_ADMIN_PASSWORD: ${DEFAULT_ADMIN_PASSWORD:-}
       DEFAULT_ADMIN_FIRST_NAME: ${DEFAULT_ADMIN_FIRST_NAME:-}
@@ -135,6 +133,50 @@ services:
     depends_on:
       db:
         # миграция первым делом стучится в базу (и заводит её, если нет)
+        condition: service_healthy
+      notification-server:
+        condition: service_healthy
+
+  notification-server:
+    build:
+      context: ./notification-server
+      dockerfile: ./docker/Dockerfile.dev
+    ports:
+      - 4950:4950
+    environment:
+      <<: *db-env
+      POSTGRES_DB: notification
+      LOG_DIR: /var/log/matli
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:?нет в .env}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:?нет в .env}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:?нет в .env}
+    volumes:
+      - ./logs:/var/log/matli
+    develop:
+      watch:
+        - action: sync
+          path: ./notification-server/src
+          target: /usr/notification-server/src
+          ignore:
+            - node_modules/
+            - dist/
+        - action: rebuild
+          path: ./notification-server/package.json
+        - action: rebuild
+          path: ./notification-server/tsconfig.json
+        - action: rebuild
+          path: ./notification-server/nest-cli.json
+        - action: rebuild
+          path: ./notification-server/docker
+        - action: rebuild
+          path: ./notification-server/drizzle
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4950/notification/api/v1/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      db:
         condition: service_healthy
 
   dictionary-server:
@@ -221,6 +263,7 @@ services:
       <<: *db-env
       POSTGRES_DB: company
       LOG_DIR: /var/log/matli
+      NOTIFICATION_SERVER_URL: http://notification-server:4950/notification/api/v1
     # Тот же лог ошибок, что на проде, — чтобы проверять его локально.
     volumes:
       - ./logs:/var/log/matli
@@ -245,6 +288,8 @@ services:
     depends_on:
       db:
         # миграция первым делом стучится в базу (и заводит её, если нет)
+        condition: service_healthy
+      notification-server:
         condition: service_healthy
 
   mail-server:
@@ -443,6 +488,8 @@ services:
         condition: service_healthy
       user-server:
         condition: service_started
+      notification-server:
+        condition: service_healthy
 
   admin-client:
     build:
@@ -485,6 +532,7 @@ services:
       - calc-server
       - order-server
       - user-server
+      - notification-server
       - dictionary-server
       - warehouse-server
       - company-server

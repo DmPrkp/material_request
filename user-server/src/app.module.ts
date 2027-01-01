@@ -4,7 +4,6 @@ import { AuthModule } from './auth/auth.module';
 import { DbModule } from './db/db.module';
 import { FeedbackModule } from './feedback/feedback.module';
 import { InternalModule } from './internal/internal.module';
-import { NotificationsModule } from './notifications/notifications.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -14,7 +13,6 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     AuthModule,
     FeedbackModule,
-    NotificationsModule,
     InternalModule,
   ],
 })

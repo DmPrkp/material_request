@@ -1,11 +1,14 @@
 import BaseModel from "./BaseModel";
 
+export type NotificationAction = "approve" | "reject" | "open" | "dismiss";
+
 export interface AppNotification {
   id: number | string;
   title: string;
   message: string;
   createdAt: string;
-  url?: string;
+  url?: string | null;
+  actions: NotificationAction[];
   /** Метаданные действия: для company_join_request доступны «Принять»/«Отклонить». */
   actionType?: string | null;
   actionId?: number | null;
@@ -13,7 +16,7 @@ export interface AppNotification {
 }
 
 export default class NotificationModel extends BaseModel {
-  static apiVersion = "/user/api/v1";
+  static apiVersion = "/notification/api/v1";
 
   static async publicKey(): Promise<string | undefined> {
     const response = await this.get<{ publicKey: string }>(

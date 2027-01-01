@@ -69,7 +69,7 @@
             class="notification-actions"
           >
             <ion-button
-              v-if="isJoinChoice(notification)"
+              v-if="hasAction(notification, 'approve')"
               size="small"
               :disabled="busyId !== null"
               @click="decide(notification, 'approve')"
@@ -77,7 +77,7 @@
               {{ $t("pages.notifications.approve") }}
             </ion-button>
             <ion-button
-              v-if="isJoinChoice(notification)"
+              v-if="hasAction(notification, 'reject')"
               size="small"
               color="medium"
               :disabled="busyId !== null"
@@ -86,7 +86,10 @@
               {{ $t("pages.notifications.reject") }}
             </ion-button>
             <ion-button
-              v-if="notification.url"
+              v-if="
+                hasAction(notification, 'open') &&
+                isInternalUrl(notification.url)
+              "
               size="small"
               fill="outline"
               :disabled="busyId !== null"
@@ -95,6 +98,7 @@
               {{ $t("pages.notifications.open") }}
             </ion-button>
             <ion-button
+              v-if="hasAction(notification, 'dismiss')"
               size="small"
               fill="clear"
               color="medium"
@@ -122,7 +126,10 @@
   import CutCornerBtn from "@/components/ui/CutCornerBtn.vue";
   import { HttpError } from "@/models/BaseModel";
   import CompanyModel from "@/models/CompanyModel";
-  import type { AppNotification } from "@/models/NotificationModel";
+  import type {
+    AppNotification,
+    NotificationAction,
+  } from "@/models/NotificationModel";
   import {
     disablePushNotifications,
     enablePushNotifications,
@@ -214,11 +221,15 @@
     selectedId.value = selectedId.value === id ? null : id;
   }
 
-  function isJoinChoice(notification: AppNotification): boolean {
-    return (
-      notification.actionType === "company_join_request" &&
-      typeof notification.actionId === "number"
-    );
+  function hasAction(
+    notification: AppNotification,
+    action: NotificationAction,
+  ): boolean {
+    return notification.actions?.includes(action) ?? false;
+  }
+
+  function isInternalUrl(url?: string | null): url is string {
+    return Boolean(url && url.startsWith("/") && !url.startsWith("//"));
   }
 
   async function showToast(message: string) {
@@ -235,7 +246,13 @@
     notification: AppNotification,
     action: "approve" | "reject",
   ) {
-    if (typeof notification.actionId !== "number") return;
+    if (!hasAction(notification, action)) return;
+    if (
+      notification.actionType !== "company_join_request" ||
+      typeof notification.actionId !== "number"
+    ) {
+      return;
+    }
     busyId.value = notification.id;
     try {
       if (action === "approve") {
@@ -276,8 +293,8 @@
     }
   }
 
-  function openLink(url?: string) {
-    if (!url || !url.startsWith("/") || url.startsWith("//")) return;
+  function openLink(url?: string | null) {
+    if (!isInternalUrl(url)) return;
     void router.push(url);
   }
 </script>

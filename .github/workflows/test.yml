@@ -88,6 +88,32 @@ jobs:
         working-directory: ./telegram-server
         run: npm run build
 
+  test-notification-server:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: notification-server/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./notification-server
+        run: npm ci
+
+      - name: Run unit tests
+        working-directory: ./notification-server
+        run: npm test
+
+      - name: Build
+        working-directory: ./notification-server
+        run: npm run build
+
   test-ionic-client:
     runs-on: ubuntu-latest
 

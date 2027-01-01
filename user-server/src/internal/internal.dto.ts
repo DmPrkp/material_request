@@ -16,9 +16,11 @@ export const internalNotificationSchema = z
       .max(500)
       .refine((url) => url.startsWith('/') && !url.startsWith('//'), {
         message: 'Ссылка уведомления должна быть внутренней',
-      }),
+      })
+      .optional(),
     actionType: z.string().trim().min(1).max(64).nullable().optional(),
     actionId: z.number().int().positive().nullable().optional(),
+    dedupeKey: z.string().trim().min(1).max(128).optional(),
   })
   .superRefine((value, ctx) => {
     if ((value.actionType == null) !== (value.actionId == null)) {

@@ -18,6 +18,7 @@ import {
   companies,
 } from '~/db/schema';
 import type { JoinApproversDto, JoinCompanyDto } from './companies.dto';
+import { NotificationClient } from './notification.client';
 import { type Actor, canDecideJoinRequest, canManageJoinApprovers } from './roles';
 import { UserServerClient } from './user-server.client';
 
@@ -39,6 +40,7 @@ export class JoinRequestsService {
   constructor(
     @Inject(DB) private readonly db: Database,
     private readonly userServer: UserServerClient,
+    private readonly notifications: NotificationClient,
   ) {}
 
   /** Список принимающих виден любому вошедшему: заявителю нужно выбрать человека до вступления. */
@@ -165,7 +167,7 @@ export class JoinRequestsService {
         ? `user #${user.id}`
         : `пользователь #${user.id}`;
 
-    await this.userServer.notify(recipients, {
+    await this.notifications.notify(recipients, {
       title: locale === 'en' ? 'Join request' : 'Заявка на вступление',
       message:
         locale === 'en'
@@ -175,6 +177,7 @@ export class JoinRequestsService {
       // По этим полям клиент покажет выбор «Принять»/«Отклонить» прямо в карточке уведомления.
       actionType: 'company_join_request',
       actionId: request.id,
+      dedupeKey: `company-join-request:${request.id}:requested`,
     });
 
     return request;
@@ -302,7 +305,7 @@ export class JoinRequestsService {
       return { updated: saved, companyName: company.name };
     });
 
-    await this.userServer.notify([updated.userId], {
+    await this.notifications.notify([updated.userId], {
       title:
         locale === 'en'
           ? status === 'approved'
@@ -318,6 +321,7 @@ export class JoinRequestsService {
               status === 'approved' ? 'принята' : 'отклонена'
             }.`,
       url: `/${locale}/companies`,
+      dedupeKey: `company-join-request:${updated.id}:decided:${status}`,
     });
 
     return updated;

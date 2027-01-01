@@ -50,6 +50,13 @@
       "when": 1798832096195,
       "tag": "0006_notification_actions_soft_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798841073867,
+      "tag": "0007_drop_web_push",
+      "breakpoints": true
     }
   ]
 }

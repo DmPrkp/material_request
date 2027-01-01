@@ -8,6 +8,10 @@ describe("notifications store", () => {
     setActivePinia(createPinia());
   });
 
+  test("uses the notification-server api prefix", () => {
+    expect(NotificationModel.apiVersion).toBe("/notification/api/v1");
+  });
+
   test("reports when notifications appear", () => {
     const store = useNotificationStore();
 
@@ -18,6 +22,7 @@ describe("notifications store", () => {
       title: "Test",
       message: "New notification",
       createdAt: "2026-12-28T12:00:00Z",
+      actions: ["dismiss"],
     });
 
     expect(store.hasNotifications).toBe(true);
@@ -31,6 +36,7 @@ describe("notifications store", () => {
         message: "Push is ready",
         createdAt: "2026-12-28T12:00:00Z",
         url: "/en/notifications",
+        actions: ["open", "dismiss"],
       },
     ];
     vi.spyOn(NotificationModel, "list").mockResolvedValue(items);
@@ -71,6 +77,7 @@ describe("notifications store", () => {
         title: "Join request",
         message: "Иван хочет вступить",
         createdAt: "2027-01-01T12:00:00Z",
+        actions: ["approve", "reject", "dismiss"],
         actionType: "company_join_request",
         actionId: 42,
       },
@@ -79,6 +86,7 @@ describe("notifications store", () => {
         title: "Welcome",
         message: "Hi",
         createdAt: "2027-01-01T12:01:00Z",
+        actions: ["dismiss"],
       },
     );
 

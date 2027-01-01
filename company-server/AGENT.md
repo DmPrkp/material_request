@@ -11,8 +11,9 @@
 (`own`). Вступающий может выбрать одного из принимающих (`approverId`) или отправить всем
 (`approverId = null`); адресованную заявку решает только выбранный человек (и админ). Настройка
 списка — `PUT /companies/:id/join-approvers` (владелец; пустой `userIds` возвращает умолчание).
-Push и запись в историю шлёт user-server через его внутренние `/internal/user-names` и
-`/internal/notifications` (`UserServerClient`, мимо nginx, отказ доставки не откатывает заявку).
+Push и запись в историю шлёт notification-server через внутренний `/internal/notifications`
+(`NotificationClient`, мимо nginx, отказ доставки не откатывает заявку). Имена пользователей
+для уведомлений берутся через user-server `/internal/user-names` (`UserServerClient`).
 Назначать на склад может own/manage компании склада и только её участников; выдавать «на руки»
 может тот, кто ведёт содержимое склада (включая назначенного), получатель — участник компании;
 состав warehouse-server спрашивает у company-server.
